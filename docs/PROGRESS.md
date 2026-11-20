@@ -1,6 +1,6 @@
 # Project progress
 
-Last updated: 2026-11-19
+Last updated: 2026-11-20
 
 This file records what is finished, what is in motion, and what is blocked. It is updated at the end of
 each phase so the repository can be resumed from a clean checkout.
@@ -13,12 +13,12 @@ each phase so the repository can be resumed from a clean checkout.
 | 1 | Repository scaffold, workspace scripts, environment templates, Docker Compose (authored) | Complete |
 | 2 | Backend: schema, migrations, auth, geo/ETA, locations, routes/stops/fleet, drivers, chat, alerts, reports, SOS, admin | Complete |
 | 3 | Admin dashboard (React + Vite + Leaflet): login, live map, CRUD, approvals, reports, SOS, analytics, settings | Complete |
-| 4 | Mobile foundation: Expo config, theme/dark mode, i18n, API client, auth + refresh, navigation | In progress |
-| 5 | Student experience: live map, nearest jeepney, favorites, alerts, subscriptions, chat, trip history, reports | Not started |
-| 6 | Driver experience: duty toggle, seats, background GPS task, offline queue, chat, SOS | Not started |
-| 7 | Push notifications (Expo) and in-app notification mirror | Partially complete (backend done) |
-| 8 | Integration tests, hardening, retention jobs verification | Partially complete (unit tests + jobs) |
-| 9 | Deployment guide, fresh-clone verification, final documentation | Not started |
+| 4 | Mobile foundation: Expo config, theme/dark mode, i18n, API client, auth + refresh, navigation, push deep links | Complete |
+| 5 | Student experience: live map, nearest jeepney, favorites, alerts, subscriptions, chat, reports, notifications | Complete |
+| 6 | Driver experience: duty toggle, seats, background GPS task, offline queue, chat, SOS, trips | Complete |
+| 7 | Push notifications (Expo) and in-app notification mirror | Complete (backend + mobile client) |
+| 8 | Hardening, tests, retention jobs verification | Complete (mobile unit tests added; backend/admin/mobile typecheck and lint pass) |
+| 9 | Deployment guide, fresh-clone verification, final documentation | In progress |
 
 ## What works today
 
@@ -50,6 +50,17 @@ each phase so the repository can be resumed from a clean checkout.
 - Users directory, report triage with admin notes, SOS console, route analytics and recent trips.
 - Settings: profile update, API health check and Expo push test.
 - Unit tests: 6 passing (`node --test`), lint and typecheck clean, production build succeeds.
+
+### Mobile (`mobile/`)
+
+- Expo SDK 58 / React Native 0.88 TypeScript app with React Navigation (bottom tabs + native stacks), not Expo Router.
+- Student tabs: Home live map, Favorites, Chats, Alerts, Profile. Driver tabs: Duty, Trips, Chats, Profile.
+- Leaflet-in-WebView map with smooth animated markers, route polyline, stop and jeepney pins, fit-to-bounds.
+- Background GPS via `expo-location` TaskManager with foreground-service fallback and AsyncStorage queue; batch upload + retry.
+- Real-time socket subscriptions for locations, driver status, chat, SOS and notifications; REST chat with optimistic messages and receipts.
+- Push registration/deep links through Expo Notifications with in-app notification inbox.
+- Dark mode, English/Filipino i18n, favorites, stop alerts, route subscriptions, report/feedback, SOS.
+- Unit tests: 7 passing (`node --test` through `tsx`); typecheck and lint clean.
 
 ### Local environment notes
 

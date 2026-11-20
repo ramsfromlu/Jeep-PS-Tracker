@@ -12,6 +12,7 @@ erDiagram
   USERS ||--o| DRIVERS : "driver profile"
   USERS ||--o{ REFRESH_TOKENS : has
   USERS ||--o{ NOTIFICATION_TOKENS : registers
+  USERS ||--o{ NOTIFICATIONS : receives
   USERS ||--o{ FAVORITES : saves
   USERS ||--o{ ROUTE_SUBSCRIPTIONS : subscribes
   USERS ||--o{ STOP_ALERTS : watches
@@ -137,6 +138,12 @@ Indexes: `(status, created_at)`, `driver_id`.
 `id PK, user_id FK CASCADE, expo_token VARCHAR(255) UNIQUE, platform ENUM(android,ios),
 created_at, updated_at`
 Index: `user_id`.
+
+### notifications (in-app mirror)
+`id PK, user_id FK CASCADE, type VARCHAR, title, body, data JSON NULL, read_at NULL, created_at`
+Index: `(user_id, created_at)`.
+Every push sent to a user is also persisted here so the mobile app can render an inbox and
+mark items read (`POST /notifications/read` marks all unread items for the caller).
 
 ## Operational notes
 

@@ -111,6 +111,7 @@ Sending emits `message:new` to `conversation:<id>` and each participant's `user:
 | POST | `/notifications/token` | any | `{token,platform:"android"|"ios"}` |
 | DELETE | `/notifications/token` | any | `{token}` |
 | GET | `/notifications` | any | last 30 in-app notifications for this user |
+| POST | `/notifications/read` | any | marks all unread notifications for this user as read |
 
 ## Reports, SOS, admin
 

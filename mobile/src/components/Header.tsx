@@ -1,0 +1,118 @@
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeProvider';
+import { radii, spacing } from '../theme/theme';
+import { AppText, IconButton } from './ui';
+import type { ReactNode } from 'react';
+
+export function ScreenHeader({
+  title,
+  subtitle,
+  onBack,
+  right,
+  style,
+  borderless = false,
+}: {
+  title: string;
+  subtitle?: string;
+  onBack?: () => void;
+  right?: ReactNode;
+  style?: StyleProp<ViewStyle>;
+  borderless?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={[
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: spacing.sm,
+          paddingHorizontal: spacing.lg,
+          paddingVertical: spacing.md,
+          borderBottomWidth: borderless ? 0 : 1,
+          borderBottomColor: colors.border,
+          backgroundColor: colors.bg,
+        },
+        style,
+      ]}
+    >
+      {onBack ? (
+        <IconButton icon="chevron-back" onPress={onBack} label="Back" size={24} style={{ marginLeft: -6 }} />
+      ) : null}
+      <View style={{ flex: 1 }}>
+        <AppText variant="heading" numberOfLines={1} weight="800">
+          {title}
+        </AppText>
+        {subtitle ? (
+          <AppText variant="caption" color={colors.textMuted} numberOfLines={1}>
+            {subtitle}
+          </AppText>
+        ) : null}
+      </View>
+      {right ?? null}
+    </View>
+  );
+}
+
+export function BellButton({ onPress, count = 0 }: { onPress: () => void; count?: number }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Notifications"
+      onPress={onPress}
+      hitSlop={8}
+      style={{
+        width: 40,
+        height: 40,
+        borderRadius: 20,
+        backgroundColor: colors.surfaceAlt,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      <Ionicons name="notifications-outline" size={21} color={colors.text} />
+      {count > 0 ? (
+        <View
+          style={{
+            position: 'absolute',
+            top: 5,
+            right: 5,
+            minWidth: 14,
+            height: 14,
+            paddingHorizontal: 3,
+            borderRadius: 7,
+            backgroundColor: colors.danger,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <AppText variant="tiny" color="#fff" style={{ fontSize: 9, lineHeight: 12 }}>
+            {count > 9 ? '9+' : count}
+          </AppText>
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function RoutePill({ code, color }: { code: string; color?: string | null }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        paddingHorizontal: 8,
+        paddingVertical: 2,
+        borderRadius: radii.sm,
+        backgroundColor: color ?? colors.primary,
+      }}
+    >
+      <AppText variant="tiny" color="#ffffff" weight="800">
+        {code}
+      </AppText>
+    </View>
+  );
+}
+
+

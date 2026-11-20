@@ -19,7 +19,7 @@ export async function listReports(filter: {
   if (filter.reporterId) conditions.push(eq(reports.reporterId, filter.reporterId));
   if (filter.status) conditions.push(eq(reports.status, filter.status));
 
-  return db
+  const rows = await db
     .select({
       report: reports,
       reporterName: users.displayName,
@@ -33,6 +33,13 @@ export async function listReports(filter: {
     .leftJoin(jeepneys, eq(reports.jeepneyId, jeepneys.id))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(reports.createdAt));
+
+  return rows.map((row) => ({
+    ...row.report,
+    reporterName: row.reporterName,
+    driverName: row.driverName,
+    plateNo: row.plateNo,
+  }));
 }
 
 export async function findReport(reportId: string) {

@@ -1,0 +1,62 @@
+{
+  "expo": {
+    "name": "Jeep PS Tracker",
+    "slug": "jeep-ps-tracker",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "jeepstracker",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ph.jeeppstracker.app",
+      "infoPlist": {
+        "UIBackgroundModes": ["location", "remote-notification"],
+        "NSLocationWhenInUseUsageDescription": "Jeep PS Tracker shows your position on the map and finds jeepneys near you.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "While you are on duty, Jeep PS Tracker shares your position with students so they can see your jeepney.",
+        "NSLocationAlwaysUsageDescription": "While you are on duty, Jeep PS Tracker shares your position with students so they can see your jeepney."
+      }
+    },
+    "android": {
+      "package": "ph.jeeppstracker.app",
+      "edgeToEdgeEnabled": true,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_BACKGROUND_LOCATION",
+        "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_LOCATION",
+        "POST_NOTIFICATIONS",
+        "VIBRATE",
+        "WAKE_LOCK"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Jeep PS Tracker shows your position on the map and finds jeepneys near you.",
+          "locationAlwaysAndWhenInUsePermission": "While you are on duty, Jeep PS Tracker shares your position with students so they can see your jeepney.",
+          "locationAlwaysPermission": "While you are on duty, Jeep PS Tracker shares your position with students so they can see your jeepney.",
+          "isIosBackgroundLocationEnabled": true,
+          "isAndroidBackgroundLocationEnabled": true,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#14b8a6"
+        }
+      ],
+      "expo-secure-store",
+      "expo-localization"
+    ],
+    "extra": {
+      "apiUrl": "",
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}
