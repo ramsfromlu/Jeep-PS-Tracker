@@ -1,0 +1,320 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { api, ApiError } from '../lib/api';
+import type { Stop } from '../types';
+import { LiveMap, type MapMarker } from '../components/LiveMap';
+import {
+  Badge,
+  Button,
+  Card,
+  ErrorNote,
+  Field,
+  Input,
+  Modal,
+  Spinner,
+  SuccessNote,
+} from '../components/ui';
+import { Icon } from '../components/Icon';
+
+interface StopForm {
+  name: string;
+  lat: string;
+  lng: string;
+  isActive: boolean;
+}
+
+const emptyForm: StopForm = { name: '', lat: '14.5980', lng: '121.0110', isActive: true };
+
+export function StopsPage(): ReactNode {
+  const [stops, setStops] = useState<Stop[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Stop | null>(null);
+  const [form, setForm] = useState<StopForm>(emptyForm);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      setStops(await api<Stop[]>('/stops'));
+      setError('');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Failed to load stops');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return stops;
+    return stops.filter((stop) => stop.name.toLowerCase().includes(needle));
+  }, [stops, query]);
+
+  const selected = stops.find((stop) => stop.id === selectedId) ?? null;
+
+  const markers = useMemo<MapMarker[]>(
+    () =>
+      filtered.map((stop) => ({
+        id: stop.id,
+        lat: stop.lat,
+        lng: stop.lng,
+        label: stop.name,
+        subtitle: stop.isActive ? 'Active stop' : 'Disabled',
+        color: stop.isActive ? '#38bdf8' : '#64748b',
+        onClick: () => setSelectedId(stop.id),
+      })),
+    [filtered],
+  );
+
+  function openCreate(lat?: number, lng?: number): void {
+    setEditing(null);
+    setForm({
+      name: '',
+      lat: (lat ?? 14.598).toFixed(6),
+      lng: (lng ?? 121.011).toFixed(6),
+      isActive: true,
+    });
+    setFormError('');
+    setOpen(true);
+  }
+
+  function openEdit(stop: Stop): void {
+    setEditing(stop);
+    setForm({
+      name: stop.name,
+      lat: String(stop.lat),
+      lng: String(stop.lng),
+      isActive: stop.isActive,
+    });
+    setFormError('');
+    setOpen(true);
+  }
+
+  async function submit(event: FormEvent): Promise<void> {
+    event.preventDefault();
+    setSaving(true);
+    setFormError('');
+    try {
+      const payload = {
+        name: form.name.trim(),
+        lat: Number(form.lat),
+        lng: Number(form.lng),
+        isActive: form.isActive,
+      };
+      if (editing) {
+        await api<Stop>(`/stops/${editing.id}`, { method: 'PATCH', body: payload });
+        setNotice('Stop updated.');
+      } else {
+        const created = await api<Stop>('/stops', { method: 'POST', body: payload });
+        setSelectedId(created.id);
+        setNotice('Stop created.');
+      }
+      setOpen(false);
+      await load();
+    } catch (caught) {
+      setFormError(caught instanceof ApiError ? caught.message : 'Could not save the stop');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function disable(stop: Stop): Promise<void> {
+    if (!window.confirm(`Disable ${stop.name}? Existing routes will keep the stop but students won't see it.`)) {
+      return;
+    }
+    try {
+      await api<Stop>(`/stops/${stop.id}`, { method: 'DELETE' });
+      setNotice(`${stop.name} disabled.`);
+      await load();
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not disable the stop');
+    }
+  }
+
+  if (loading) return <Spinner label="Loading stops" />;
+
+  return (
+    <div className="stack">
+      {error ? <ErrorNote message={error} /> : null}
+      {notice ? <SuccessNote message={notice} /> : null}
+
+      <div className="grid grid--map">
+        <Card
+          title="Stops"
+          subtitle="Click the map to place a new stop, or edit coordinates below."
+          action={
+            <Button onClick={() => openCreate()}>
+              <Icon name="plus" size={16} /> New stop
+            </Button>
+          }
+        >
+          <div className="toolbar toolbar--tight">
+            <Input
+              placeholder="Search stops…"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+            <span className="muted small">{filtered.length} shown</span>
+          </div>
+
+          {filtered.length === 0 ? (
+            <p className="muted">No stops match this search.</p>
+          ) : (
+            <ul className="fleet-list fleet-list--scroll">
+              {filtered.map((stop) => (
+                <li key={stop.id}>
+                  <button
+                    type="button"
+                    className={`fleet${selectedId === stop.id ? ' fleet--active' : ''}`}
+                    onClick={() => setSelectedId(stop.id)}
+                  >
+                    <span className="fleet__dot" style={{ background: stop.isActive ? '#38bdf8' : '#64748b' }} />
+                    <span className="fleet__main">
+                      <strong>{stop.name}</strong>
+                      <small>
+                        {stop.lat.toFixed(5)}, {stop.lng.toFixed(5)}
+                      </small>
+                    </span>
+                    <Badge status={stop.isActive ? 'active' : 'offline'} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <div className="stack">
+          <Card>
+            <LiveMap
+              markers={markers}
+              height="440px"
+              fit={!selected}
+              center={selected ? [selected.lat, selected.lng] : undefined}
+              zoom={selected ? 17 : 14}
+              onPick={(lat, lng) => openCreate(lat, lng)}
+            />
+            <p className="muted small">Tip: click anywhere on the map to pre-fill a new stop.</p>
+          </Card>
+
+          {selected ? (
+            <Card title={selected.name} subtitle="Stop details">
+              <dl className="detail-grid">
+                <div>
+                  <dt>Coordinates</dt>
+                  <dd>
+                    {selected.lat.toFixed(6)}, {selected.lng.toFixed(6)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Status</dt>
+                  <dd>{selected.isActive ? 'Active' : 'Disabled'}</dd>
+                </div>
+              </dl>
+              <div className="row-actions">
+                <Button size="sm" variant="secondary" onClick={() => openEdit(selected)}>
+                  Edit stop
+                </Button>
+                {selected.isActive ? (
+                  <Button size="sm" variant="danger" onClick={() => void disable(selected)}>
+                    Disable
+                  </Button>
+                ) : null}
+              </div>
+            </Card>
+          ) : null}
+        </div>
+      </div>
+
+      <Modal
+        open={open}
+        title={editing ? `Edit ${editing.name}` : 'New stop'}
+        onClose={() => setOpen(false)}
+        wide
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="stop-form" loading={saving}>
+              {editing ? 'Save changes' : 'Create stop'}
+            </Button>
+          </>
+        }
+      >
+        <form id="stop-form" className="stack" onSubmit={(event) => void submit(event)}>
+          {formError ? <ErrorNote message={formError} /> : null}
+          <Field label="Stop name">
+            <Input
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+              required
+              minLength={2}
+            />
+          </Field>
+          <div className="form-grid">
+            <Field label="Latitude">
+              <Input
+                type="number"
+                step="0.000001"
+                min={-90}
+                max={90}
+                value={form.lat}
+                onChange={(event) => setForm({ ...form, lat: event.target.value })}
+                required
+              />
+            </Field>
+            <Field label="Longitude">
+              <Input
+                type="number"
+                step="0.000001"
+                min={-180}
+                max={180}
+                value={form.lng}
+                onChange={(event) => setForm({ ...form, lng: event.target.value })}
+                required
+              />
+            </Field>
+          </div>
+          <Field label="Active">
+            <label className="switch">
+              <input
+                type="checkbox"
+                checked={form.isActive}
+                onChange={(event) => setForm({ ...form, isActive: event.target.checked })}
+              />
+              <span>Visible to students</span>
+            </label>
+          </Field>
+          <LiveMap
+            markers={
+              Number.isFinite(Number(form.lat)) && Number.isFinite(Number(form.lng))
+                ? [
+                    {
+                      id: 'draft',
+                      lat: Number(form.lat),
+                      lng: Number(form.lng),
+                      label: form.name || 'New stop pin',
+                      color: '#f59e0b',
+                    },
+                  ]
+                : []
+            }
+            height="260px"
+            onPick={(lat, lng) =>
+              setForm((current) => ({ ...current, lat: lat.toFixed(6), lng: lng.toFixed(6) }))
+            }
+          />
+        </form>
+      </Modal>
+    </div>
+  );
+}

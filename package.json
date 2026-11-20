@@ -1,0 +1,32 @@
+{
+  "name": "jeep-ps-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Real-time jeepney tracking, ETA, and chat for students and drivers.",
+  "workspaces": [
+    "backend",
+    "admin",
+    "mobile"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace backend",
+    "dev:admin": "npm run dev --workspace admin",
+    "dev:mobile": "npm run start --workspace mobile",
+    "build": "npm run build --workspace backend && npm run build --workspace admin",
+    "typecheck": "npm run typecheck --workspace backend && npm run typecheck --workspace admin && npm run typecheck --workspace mobile",
+    "lint": "npm run lint --workspace backend && npm run lint --workspace admin && npm run lint --workspace mobile",
+    "test": "npm run test --workspace backend && npm run test --workspace admin && npm run test --workspace mobile",
+    "format": "prettier --write .",
+    "db:migrate": "npm run db:migrate --workspace backend",
+    "db:seed": "npm run db:seed --workspace backend"
+  },
+  "devDependencies": {
+    "prettier": "^3.4.2"
+  },
+  "overrides": {
+    "rollup": "npm:@rollup/wasm-node@^4.68.7"
+  },
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

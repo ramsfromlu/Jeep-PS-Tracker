@@ -1,0 +1,75 @@
+# Project progress
+
+Last updated: 2026-11-19
+
+This file records what is finished, what is in motion, and what is blocked. It is updated at the end of
+each phase so the repository can be resumed from a clean checkout.
+
+## Phase status
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 0 | Product plan, architecture, ERD, API contract, risks, decisions | Complete |
+| 1 | Repository scaffold, workspace scripts, environment templates, Docker Compose (authored) | Complete |
+| 2 | Backend: schema, migrations, auth, geo/ETA, locations, routes/stops/fleet, drivers, chat, alerts, reports, SOS, admin | Complete |
+| 3 | Admin dashboard (React + Vite + Leaflet): login, live map, CRUD, approvals, reports, SOS, analytics, settings | Complete |
+| 4 | Mobile foundation: Expo config, theme/dark mode, i18n, API client, auth + refresh, navigation | In progress |
+| 5 | Student experience: live map, nearest jeepney, favorites, alerts, subscriptions, chat, trip history, reports | Not started |
+| 6 | Driver experience: duty toggle, seats, background GPS task, offline queue, chat, SOS | Not started |
+| 7 | Push notifications (Expo) and in-app notification mirror | Partially complete (backend done) |
+| 8 | Integration tests, hardening, retention jobs verification | Partially complete (unit tests + jobs) |
+| 9 | Deployment guide, fresh-clone verification, final documentation | Not started |
+
+## What works today
+
+### Backend (`backend/`)
+
+- Drizzle ORM schema with 19 tables, migration `0000_nostalgic_texas_twister.sql` applied to MySQL 8.
+- Seed script with two routes, six stops, three jeepneys, three drivers (one pending), two students and an admin.
+- JWT access tokens (15 min) plus rotating opaque refresh tokens hashed at rest.
+- Duty-based driver availability with stale-duty sweep; no fixed timetable anywhere.
+- Location ingest (single + batch), live snapshot, nearest search, history, retention cleanup.
+- Route/stop/jeepney CRUD with stop ordering and soft delete.
+- Stop-proximity alerts with server-side evaluation and cooldown, favorites, route subscriptions.
+- Conversations and messages with sent/delivered/read receipts, typing indicators and push fan-out.
+- Reports, SOS, admin stats/live/users/trips/analytics, notification mirror.
+- Socket.IO authentication and events for locations, driver status, chat, SOS and reports.
+- Unit tests: 38 passing with `node --test` through `tsx`.
+- `npm run typecheck --workspace backend` and `npm run lint --workspace backend` pass.
+
+### Admin (`admin/`)
+
+- React 18 + Vite 6 + TypeScript, React Router (hash router), Leaflet with OpenStreetMap tiles.
+- Sign-in restricted to admin accounts, automatic access-token refresh, shared auth context.
+- Dashboard with live fleet, KPI cards, 14-day trips chart, SOS banner and quick actions.
+- Live map with route filter, socket updates plus polling fallback, selected-jeepney details and SOS pins.
+- Routes page with create/edit/disable and drag-free stop ordering.
+- Stops page with map picking, search and detail panel.
+- Jeepney fleet CRUD and driver assignment.
+- Driver approvals, rejection, force-offline and jeepney reassignment.
+- Users directory, report triage with admin notes, SOS console, route analytics and recent trips.
+- Settings: profile update, API health check and Expo push test.
+- Unit tests: 6 passing (`node --test`), lint and typecheck clean, production build succeeds.
+
+### Local environment notes
+
+- MySQL 8.4.9 runs on port **3307** from a portable extract in `.tools/` (gitignored) because Docker is not
+  installed on this machine. The committed `docker-compose.yml` remains the documented path.
+- Rollup's native Windows binary is blocked by an Application Control policy. The root `overrides` map
+  `rollup` to `@rollup/wasm-node` so Vite dev/build and Vitest work without the native addon.
+- Backend dev server: `npm run dev --workspace backend` (port 4000).
+- Admin dev server: `npm run dev --workspace admin` (port 5173).
+
+## Next up
+
+1. Mobile app foundation and both role experiences.
+2. Push token registration from the mobile app and notification deep links.
+3. Opt-in MySQL integration tests against `jeep_ps_tracker_test`.
+4. Update `docs/DATABASE.md` and `docs/API.md` for the `notifications` table and notification endpoints.
+5. Deployment guide and fresh-clone verification.
+
+## Known limitations
+
+- Expo push notifications and background GPS need a development build; Expo Go cannot run them.
+- The admin dashboard cannot be built with the native Rollup addon on this machine; the WASM override is used.
+- Docker Compose has been authored but not executed locally (no Docker engine available).

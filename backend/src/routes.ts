@@ -1,0 +1,33 @@
+import { Router } from 'express';
+import { adminRouter } from './modules/admin/admin.routes';
+import { alertRouter } from './modules/alerts/alert.routes';
+import { authRouter } from './modules/auth/auth.routes';
+import { conversationRouter } from './modules/conversations/conversation.routes';
+import { driverRouter } from './modules/drivers/driver.routes';
+import { favoriteRouter } from './modules/favorites/favorite.routes';
+import { jeepneyRouter } from './modules/jeepneys/jeepney.routes';
+import { locationRouter } from './modules/locations/location.routes';
+import { notificationRouter } from './modules/notifications/notification.routes';
+import { adminReportRouter, reportRouter } from './modules/reports/report.routes';
+import { routeRouter } from './modules/routes/route.routes';
+import { adminSosRouter, sosRouter } from './modules/sos/sos.routes';
+import { stopRouter } from './modules/stops/stop.routes';
+
+export const apiRouter = Router();
+
+apiRouter.use('/auth', authRouter);
+apiRouter.use('/routes', routeRouter);
+apiRouter.use('/stops', stopRouter);
+apiRouter.use('/jeepneys', jeepneyRouter);
+apiRouter.use('/drivers', driverRouter);
+apiRouter.use('/locations', locationRouter);
+apiRouter.use('/conversations', conversationRouter);
+apiRouter.use('/favorites', favoriteRouter);
+apiRouter.use('/alerts', alertRouter);
+apiRouter.use('/subscriptions', alertRouter);
+apiRouter.use('/notifications', notificationRouter);
+apiRouter.use('/reports', reportRouter);
+apiRouter.use('/admin/reports', adminReportRouter);
+apiRouter.use('/sos', sosRouter);
+apiRouter.use('/sos', adminSosRouter);
+apiRouter.use('/admin', adminRouter);
