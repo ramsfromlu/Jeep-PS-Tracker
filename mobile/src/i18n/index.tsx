@@ -11,6 +11,7 @@ const LANGUAGE_KEY = 'jeep.language';
 const i18n = new I18n({ en, fil });
 i18n.enableFallback = true;
 i18n.defaultLocale = 'en';
+i18n.locale = 'en';
 
 type TranslateOptions = Record<string, string | number>;
 
