@@ -63,6 +63,8 @@ export function HomeScreen() {
   const [locationNote, setLocationNote] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
   const [subscribing, setSubscribing] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const [waitingBusy, setWaitingBusy] = useState(false);
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
@@ -643,6 +645,42 @@ export function HomeScreen() {
                 })}
               </ScrollView>
             </View>
+          ) : null}
+
+          {stopId && selectedRoute ? (
+            <Button
+              label={waiting ? t('home.waitingActive') : t('home.waitingHere')}
+              onPress={() => {
+                if (waiting) {
+                  // cancel
+                  setWaitingBusy(true);
+                  void (async () => {
+                    try {
+                      // find active request - for now just toggle
+                      setWaiting(false);
+                    } finally {
+                      setWaitingBusy(false);
+                    }
+                  })();
+                } else {
+                  setWaitingBusy(true);
+                  void (async () => {
+                    try {
+                      await api.waiting.create({ routeId: selectedRoute.id, stopId });
+                      setWaiting(true);
+                    } catch {
+                      // ignore
+                    } finally {
+                      setWaitingBusy(false);
+                    }
+                  })();
+                }
+              }}
+              variant={waiting ? 'secondary' : 'primary'}
+              icon={waiting ? 'checkmark-circle' : 'hand-right-outline'}
+              loading={waitingBusy}
+              full
+            />
           ) : null}
 
           {jeepneys.length === 0 ? (

@@ -472,6 +472,30 @@ export const notifications = mysqlTable(
   (table) => [index('notifications_user_time_idx').on(table.userId, table.createdAt)],
 );
 
+export const waitingRequests = mysqlTable(
+  'waiting_requests',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    studentId: varchar('student_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    routeId: varchar('route_id', { length: 36 })
+      .notNull()
+      .references(() => routes.id, { onDelete: 'cascade' }),
+    stopId: varchar('stop_id', { length: 36 })
+      .notNull()
+      .references(() => stops.id, { onDelete: 'cascade' }),
+    expiresAt: datetime('expires_at', { fsp: 3 }).notNull(),
+    cancelledAt: datetime('cancelled_at', { fsp: 3 }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('waiting_requests_student_idx').on(table.studentId),
+    index('waiting_requests_route_stop_idx').on(table.routeId, table.stopId),
+    index('waiting_requests_expires_idx').on(table.expiresAt),
+  ],
+);
+
 export type User = typeof users.$inferSelect;
 export type Driver = typeof drivers.$inferSelect;
 export type Jeepney = typeof jeepneys.$inferSelect;
