@@ -24,6 +24,11 @@ export type RootStackParamList = {
   ArrivalBoard: { routeId: string; stopId: string };
   QrScan: undefined;
   JeepInfo: { jeepneyId: string };
+  TripPlanner: undefined;
+  FareCalculator: undefined;
+  Announcements: undefined;
+  LostFound: undefined;
+  Reminders: undefined;
   Conversation: {
     conversationId: string;
     counterpartName: string;
@@ -31,7 +36,7 @@ export type RootStackParamList = {
     jeepneyId?: string;
   };
   Report: { driverId?: string; jeepneyId?: string; driverName?: string; plateNo?: string };
-  ShareTrip: undefined;
+  ShareTrip: { jeepneyId?: string; routeId?: string } | undefined;
   Notifications: undefined;
 };
 

@@ -3,8 +3,8 @@ import { RefreshControl, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../../lib/api';
 import { errorKey } from '../../lib/errors';
-import { formatDateTime, formatDistance, statusKey, statusTone } from '../../lib/format';
-import type { Trip } from '../../types/api';
+import { formatDateTime, formatDistance, formatDuration, statusKey, statusTone } from '../../lib/format';
+import type { DriverDaySummary, Trip } from '../../types/api';
 import { useI18n } from '../../i18n';
 import { useTheme } from '../../theme/ThemeProvider';
 import { radii, spacing } from '../../theme/theme';
@@ -32,6 +32,7 @@ export function TripsScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [summary, setSummary] = useState<DriverDaySummary | null>(null);
 
   const load = useCallback(async (nextPage = 1, append = false) => {
     try {
@@ -49,14 +50,23 @@ export function TripsScreen() {
     }
   }, []);
 
+  const loadSummary = useCallback(async () => {
+    try {
+      setSummary(await api.drivers.summary());
+    } catch {
+      // The trip list stays usable if the summary fails.
+    }
+  }, []);
+
   // Initial load.
   useEffect(() => {
     void load(1, false);
-  }, [load]);
+    void loadSummary();
+  }, [load, loadSummary]);
 
   async function refresh(): Promise<void> {
     setRefreshing(true);
-    await load(1, false);
+    await Promise.all([load(1, false), loadSummary()]);
   }
 
   async function loadMore(): Promise<void> {
@@ -77,6 +87,53 @@ export function TripsScreen() {
           }
         >
           {error ? <ErrorBanner message={error} onRetry={() => void load(1, false)} /> : null}
+
+          {summary ? (
+            <Card style={{ gap: spacing.md }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                <Ionicons name="stats-chart-outline" size={20} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <AppText variant="heading">{t('driverSummary.title')}</AppText>
+                  <AppText variant="tiny" color={colors.textMuted}>
+                    {t('driverSummary.today')} · {summary.date}
+                  </AppText>
+                </View>
+                {summary.jeepney ? <Badge label={summary.jeepney.plateNo} tone="teal" /> : null}
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+                <View style={{ flexBasis: '30%', flexGrow: 1 }}>
+                  <AppText variant="title">{summary.trips}</AppText>
+                  <AppText variant="tiny" color={colors.textFaint}>
+                    {t('driverSummary.trips')}
+                  </AppText>
+                </View>
+                <View style={{ flexBasis: '30%', flexGrow: 1 }}>
+                  <AppText variant="title">{formatDistance(summary.distanceKm)}</AppText>
+                  <AppText variant="tiny" color={colors.textFaint}>
+                    {t('driverSummary.distance')}
+                  </AppText>
+                </View>
+                <View style={{ flexBasis: '30%', flexGrow: 1 }}>
+                  <AppText variant="title">{formatDuration(summary.activeMinutes)}</AppText>
+                  <AppText variant="tiny" color={colors.textFaint}>
+                    {t('driverSummary.activeTime')}
+                  </AppText>
+                </View>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Ionicons name="thumbs-up-outline" size={16} color={colors.success} />
+                <AppText variant="caption" color={colors.textMuted}>
+                  {summary.ratings.total > 0
+                    ? t('driverSummary.ratings', {
+                        up: summary.ratings.up,
+                        down: summary.ratings.down,
+                      })
+                    : t('driverSummary.noRatings')}
+                </AppText>
+              </View>
+            </Card>
+          ) : null}
+
           {items.length === 0 ? (
             <EmptyState icon="time-outline" title={t('trips.empty')} body={t('trips.emptyBody')} />
           ) : (

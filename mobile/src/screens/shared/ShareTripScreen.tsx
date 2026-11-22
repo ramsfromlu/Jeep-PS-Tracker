@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api } from '../../lib/api';
 import { errorKey } from '../../lib/errors';
@@ -23,6 +23,7 @@ import type { RootStackParamList } from '../../navigation/types';
 
 export function ShareTripScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const params = useRoute<RouteProp<RootStackParamList, 'ShareTrip'>>().params;
   const { t } = useI18n();
   const { colors } = useTheme();
 
@@ -52,7 +53,11 @@ export function ShareTripScreen() {
     setCreating(true);
     setError(null);
     try {
-      const result = await api.share.create({ expiresInMinutes: 30 });
+      const result = await api.share.create({
+        expiresInMinutes: 30,
+        ...(params?.jeepneyId ? { jeepneyId: params.jeepneyId } : {}),
+        ...(params?.routeId ? { routeId: params.routeId } : {}),
+      });
       const url = `https://jeep-ps-tracker.app/share/${result.token}`;
       setNotice(`${t('share.created')} ${url}`);
       await load();

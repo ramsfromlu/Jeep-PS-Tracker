@@ -11,6 +11,11 @@ import { TrackScreen } from '../screens/student/TrackScreen';
 import { ArrivalBoardScreen } from '../screens/student/ArrivalBoardScreen';
 import { QrScanScreen } from '../screens/shared/QrScanScreen';
 import { JeepInfoScreen } from '../screens/shared/JeepInfoScreen';
+import { TripPlannerScreen } from '../screens/student/TripPlannerScreen';
+import { FareCalculatorScreen } from '../screens/student/FareCalculatorScreen';
+import { LostFoundScreen } from '../screens/shared/LostFoundScreen';
+import { RemindersScreen } from '../screens/shared/RemindersScreen';
+import { AnnouncementsScreen } from '../screens/shared/AnnouncementsScreen';
 import { ConversationScreen } from '../screens/shared/ConversationScreen';
 import { ReportScreen } from '../screens/shared/ReportScreen';
 import { ShareTripScreen } from '../screens/shared/ShareTripScreen';
@@ -49,6 +54,8 @@ export function RootNavigator() {
             <Stack.Screen name="Conversation" component={ConversationScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
             <Stack.Screen name="Report" component={ReportScreen} />
+            <Stack.Screen name="Reminders" component={RemindersScreen} />
+            <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
           </>
         ) : isStudent ? (
           <>
@@ -57,6 +64,11 @@ export function RootNavigator() {
             <Stack.Screen name="ArrivalBoard" component={ArrivalBoardScreen} />
             <Stack.Screen name="QrScan" component={QrScanScreen} />
             <Stack.Screen name="JeepInfo" component={JeepInfoScreen} />
+            <Stack.Screen name="TripPlanner" component={TripPlannerScreen} />
+            <Stack.Screen name="FareCalculator" component={FareCalculatorScreen} />
+            <Stack.Screen name="LostFound" component={LostFoundScreen} />
+            <Stack.Screen name="Reminders" component={RemindersScreen} />
+            <Stack.Screen name="Announcements" component={AnnouncementsScreen} />
             <Stack.Screen name="Conversation" component={ConversationScreen} />
             <Stack.Screen name="Report" component={ReportScreen} />
             <Stack.Screen name="ShareTrip" component={ShareTripScreen} />

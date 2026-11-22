@@ -1,13 +1,16 @@
 import { API_BASE_URL } from '../config';
 import { deleteSecret, getSecret, setSecret, storageKeys } from './storage';
 import type {
+  Announcement,
   AppNotification,
   AuthSession,
   Conversation,
   Driver,
+  DriverDaySummary,
   DriverMe,
   FavoriteItem,
   LiveJeepney,
+  LostFoundItem,
   Message,
   MessageList,
   NearbyResult,
@@ -23,7 +26,6 @@ import type {
   StopAlert,
   Trip,
 } from '../types/api';
-
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -316,6 +318,8 @@ export const api = {
       ),
     publicDriver: (driverId: string) => request<Driver>(`/drivers/${driverId}`),
     unreadCount: () => request<{ count: number }>('/drivers/me/messages/count'),
+    summary: (date?: string) =>
+      request<DriverDaySummary>(`/drivers/me/summary${date ? `?date=${date}` : ''}`),
   },
   conversations: {
     list: () => request<Conversation[]>('/conversations'),
@@ -409,21 +413,7 @@ export const api = {
       ),
   },
   announcements: {
-    list: () =>
-      request<
-        Array<{
-          id: string;
-          title: string;
-          message: string;
-          severity: 'info' | 'warning' | 'urgent';
-          routeId: string | null;
-          routeName: string | null;
-          startsAt: string;
-          endsAt: string;
-          isRead: boolean;
-          createdAt: string;
-        }>
-      >('/announcements'),
+    list: () => request<Announcement[]>('/announcements'),
     markRead: (id: string) => request<void>(`/announcements/${id}/read`, { method: 'POST' }),
   },
   share: {
@@ -450,6 +440,50 @@ export const api = {
     report: (input: { jeepneyId: string; level: 'low' | 'medium' | 'high' }) =>
       request<{ id: string }>('/crowd', { method: 'POST', body: input }),
     level: (jeepneyId: string) => request<{ level: string | null }>(`/crowd/${jeepneyId}`),
+  },
+  fare: {
+    rules: () =>
+      request<
+        Array<{
+          id: string;
+          routeId: string;
+          baseFare: string;
+          perStopFare: string;
+          studentDiscountPct: number;
+          pwdDiscountPct: number;
+          seniorDiscountPct: number;
+          isActive: boolean;
+        }>
+      >('/fare'),
+    calculate: (input: {
+      routeId: string;
+      fromStopId: string;
+      toStopId: string;
+      passengerType: 'regular' | 'student' | 'pwd' | 'senior';
+    }) =>
+      request<{
+        baseFare: number;
+        stopsCount: number;
+        perStopFare: number;
+        subtotal: number;
+        discountPct: number;
+        discount: number;
+        total: number;
+        passengerType: string;
+      }>('/fare/calculate', { method: 'POST', body: input }),
+  },
+  reminders: {
+    get: () => request<{ enabled: boolean; timeLocal: string; daysOfWeek: number[] }>('/reminders/me'),
+    update: (input: { enabled: boolean; timeLocal: string; daysOfWeek: number[] }) =>
+      request<{ enabled: boolean; timeLocal: string; daysOfWeek: number[] }>('/reminders/me', {
+        method: 'PUT',
+        body: input,
+      }),
+  },
+  lostFound: {
+    create: (input: { description: string; routeId?: string; jeepneyId?: string }) =>
+      request<LostFoundItem>('/lost-found', { method: 'POST', body: input }),
+    mine: () => request<LostFoundItem[]>('/lost-found/mine'),
   },
 } satisfies Record<string, unknown>;
 

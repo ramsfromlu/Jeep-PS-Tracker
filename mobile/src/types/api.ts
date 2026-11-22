@@ -350,6 +350,49 @@ export interface MessageList {
 
 export type DutyStatus = Exclude<DriverStatus, never>;
 
+export interface LostFoundItem {
+  id: string;
+  reporterId: string;
+  reporterName: string | null;
+  routeId: string | null;
+  routeName: string | null;
+  routeCode: string | null;
+  jeepneyId: string | null;
+  plateNo: string | null;
+  description: string;
+  status: 'open' | 'claimed' | 'closed';
+  response: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Announcement {
+  id: string;
+  title: string;
+  message: string;
+  severity: 'info' | 'warning' | 'urgent';
+  routeId: string | null;
+  routeName: string | null;
+  startsAt: string;
+  endsAt: string;
+  isRead: boolean;
+  createdAt: string;
+}
+
+export interface DriverDaySummary {
+  date: string;
+  driverId: string;
+  driverName: string;
+  jeepney: { id: string; plateNo: string; bodyNo: string | null } | null;
+  trips: number;
+  completedTrips: number;
+  activeTrips: number;
+  distanceKm: number;
+  activeMinutes: number;
+  ratings: { up: number; down: number; total: number };
+  routes: Array<{ routeId: string; routeCode: string | null; routeName: string | null; trips: number }>;
+}
+
 export interface DutyInput {
   status: DriverStatus;
   jeepneyId?: string;

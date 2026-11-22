@@ -107,9 +107,9 @@ export function JeepInfoScreen() {
 
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Button
-            label={t('jeepInfo.rate')}
-            onPress={() => navigation.navigate('Report', { jeepneyId: info.id })}
-            icon="star-outline"
+            label={t('share.title')}
+            onPress={() => navigation.navigate('ShareTrip', { jeepneyId: info.id })}
+            icon="link-outline"
             style={{ flex: 1 }}
           />
           <Button

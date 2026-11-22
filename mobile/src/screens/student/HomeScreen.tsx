@@ -8,7 +8,8 @@ import NetInfo from '@react-native-community/netinfo';
 import { api } from '../../lib/api';
 import { errorKey } from '../../lib/errors';
 import { formatDistance, formatEta, greetingKey, relativeTime } from '../../lib/format';
-import type { FavoriteItem, LiveJeepney, Route, RouteLive } from '../../types/api';
+import { useDataSaver } from '../../lib/preferences';
+import type { Announcement, FavoriteItem, LiveJeepney, Route, RouteLive } from '../../types/api';
 import { useAuth } from '../../context/AuthContext';
 import { useI18n } from '../../i18n';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -46,6 +47,7 @@ export function HomeScreen() {
   const { user } = useAuth();
   const { t } = useI18n();
   const { colors } = useTheme();
+  const dataSaver = useDataSaver();
   const now = useNow();
 
   const [routes, setRoutes] = useState<Route[]>([]);
@@ -64,7 +66,9 @@ export function HomeScreen() {
   const [online, setOnline] = useState(true);
   const [subscribing, setSubscribing] = useState(false);
   const [waiting, setWaiting] = useState(false);
+  const [waitingRequestId, setWaitingRequestId] = useState<string | null>(null);
   const [waitingBusy, setWaitingBusy] = useState(false);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener((state) => {
@@ -118,15 +122,17 @@ export function HomeScreen() {
     let active = true;
     void (async () => {
       try {
-        const [routeList, favoriteList, subscriptionList] = await Promise.all([
+        const [routeList, favoriteList, subscriptionList, announcementList] = await Promise.all([
           api.routes.list(),
           api.favorites.list().catch(() => []),
           api.alerts.subscriptions().catch(() => []),
+          api.announcements.list().catch(() => []),
         ]);
         if (!active) return;
         setRoutes(routeList);
         setFavorites(favoriteList);
         setSubscriptions(subscriptionList);
+        setAnnouncements(announcementList);
         const requested = route.params?.routeId;
         const initial =
           (requested && routeList.some((item) => item.id === requested) ? requested : null) ??
@@ -213,12 +219,12 @@ export function HomeScreen() {
       }
     };
     void load();
-    const timer = setInterval(() => void load(), 25000);
+    const timer = setInterval(() => void load(), dataSaver ? 60000 : 25000);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [routeId, stopId, coords]);
+  }, [routeId, stopId, coords, dataSaver]);
 
   const loadRouteLive = useCallback(
     (id: string) => {
@@ -333,12 +339,14 @@ export function HomeScreen() {
     setError(null);
     try {
       if (routeId) await loadRoute(routeId, stopId);
-      const [favoriteList, subscriptionList] = await Promise.all([
+      const [favoriteList, subscriptionList, announcementList] = await Promise.all([
         api.favorites.list(),
         api.alerts.subscriptions(),
+        api.announcements.list(),
       ]);
       setFavorites(favoriteList);
       setSubscriptions(subscriptionList);
+      setAnnouncements(announcementList);
     } catch (caught) {
       setError(t(errorKey(caught)));
     } finally {
@@ -459,6 +467,40 @@ export function HomeScreen() {
             </View>
           ) : null}
 
+          {announcements.filter((item) => !item.isRead).length > 0 ? (
+            <Pressable
+              onPress={() => navigation.navigate('Announcements')}
+              style={{
+                gap: 4,
+                padding: spacing.md,
+                borderRadius: radii.md,
+                backgroundColor: colors.infoSoft,
+                borderWidth: 1,
+                borderColor: colors.info,
+              }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Ionicons name="megaphone-outline" size={16} color={colors.info} />
+                <AppText variant="label" color={colors.info} style={{ flex: 1 }}>
+                  {t('home.announcements')}
+                </AppText>
+                <AppText variant="tiny" weight="700" color={colors.info}>
+                  {t('announcements.unread', {
+                    count: announcements.filter((item) => !item.isRead).length,
+                  })}
+                </AppText>
+              </View>
+              {announcements
+                .filter((item) => !item.isRead)
+                .slice(0, 2)
+                .map((item) => (
+                  <AppText key={item.id} variant="caption" numberOfLines={1}>
+                    {item.title} — {item.message}
+                  </AppText>
+                ))}
+            </Pressable>
+          ) : null}
+
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {routes.map((item) => {
               const selected = item.id === routeId;
@@ -501,6 +543,69 @@ export function HomeScreen() {
             })}
           </ScrollView>
 
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {[
+              { icon: 'git-compare-outline' as const, label: t('home.planTrip'), screen: 'TripPlanner' as const },
+              { icon: 'calculator-outline' as const, label: t('home.fare'), screen: 'FareCalculator' as const },
+              { icon: 'qr-code-outline' as const, label: t('home.scanQr'), screen: 'QrScan' as const },
+              { icon: 'briefcase-outline' as const, label: t('home.lostFound'), screen: 'LostFound' as const },
+            ].map((action) => (
+              <Pressable
+                key={action.screen}
+                onPress={() => navigation.navigate(action.screen)}
+                style={{
+                  flexBasis: '48%',
+                  flexGrow: 1,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: spacing.md,
+                  borderRadius: radii.md,
+                  backgroundColor: colors.surface,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                }}
+              >
+                <Ionicons name={action.icon} size={20} color={colors.primary} />
+                <AppText variant="caption" weight="600" style={{ flex: 1 }}>
+                  {action.label}
+                </AppText>
+              </Pressable>
+            ))}
+          </View>
+
+          {selectedRoute && selectedRoute.stops.length > 0 ? (
+            <Button
+              label={t('home.arrivalBoard')}
+              variant="secondary"
+              icon="list-outline"
+              full
+              onPress={() =>
+                navigation.navigate('ArrivalBoard', {
+                  routeId: selectedRoute.id,
+                  stopId: stopId ?? selectedRoute.stops[0].id,
+                })
+              }
+            />
+          ) : null}
+
+          {dataSaver ? (
+            <Card style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+              <Ionicons name="cloud-offline-outline" size={24} color={colors.textMuted} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="label">{t('dataSaver.mapHidden')}</AppText>
+                <AppText variant="tiny" color={colors.textMuted}>
+                  {t('dataSaver.mapHiddenBody')}
+                </AppText>
+              </View>
+              <Button
+                label={t('dataSaver.turnOff')}
+                size="sm"
+                variant="ghost"
+                onPress={() => navigation.navigate('StudentTabs', { screen: 'Profile' })}
+              />
+            </Card>
+          ) : (
           <View
             style={{
               borderRadius: radii.lg,
@@ -561,6 +666,7 @@ export function HomeScreen() {
               <Ionicons name="locate" size={20} color={colors.primary} />
             </Pressable>
           </View>
+          )}
 
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ gap: 2 }}>
@@ -651,13 +757,15 @@ export function HomeScreen() {
             <Button
               label={waiting ? t('home.waitingActive') : t('home.waitingHere')}
               onPress={() => {
-                if (waiting) {
-                  // cancel
+                if (waiting && waitingRequestId) {
                   setWaitingBusy(true);
                   void (async () => {
                     try {
-                      // find active request - for now just toggle
+                      await api.waiting.cancel(waitingRequestId);
                       setWaiting(false);
+                      setWaitingRequestId(null);
+                    } catch (caught) {
+                      setError(t(errorKey(caught)));
                     } finally {
                       setWaitingBusy(false);
                     }
@@ -666,10 +774,11 @@ export function HomeScreen() {
                   setWaitingBusy(true);
                   void (async () => {
                     try {
-                      await api.waiting.create({ routeId: selectedRoute.id, stopId });
+                      const created = await api.waiting.create({ routeId: selectedRoute.id, stopId });
                       setWaiting(true);
-                    } catch {
-                      // ignore
+                      setWaitingRequestId(created.id);
+                    } catch (caught) {
+                      setError(t(errorKey(caught)));
                     } finally {
                       setWaitingBusy(false);
                     }

@@ -72,6 +72,7 @@ export const storageKeys = {
   gpsQueue: 'jeep.gps.queue',
   pushToken: 'jeep.push.token',
   pushPrompted: 'jeep.push.prompted',
+  dataSaver: 'jeep.settings.dataSaver',
 } as const;
 
 

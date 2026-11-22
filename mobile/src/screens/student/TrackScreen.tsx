@@ -6,6 +6,7 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api } from '../../lib/api';
 import { errorKey } from '../../lib/errors';
+import { useDataSaver } from '../../lib/preferences';
 import {
   formatDistance,
   formatEta,
@@ -27,6 +28,8 @@ import {
   ErrorBanner,
   Screen,
   ScrollScreen,
+  SectionHeader,
+  Segmented,
   Spinner,
 } from '../../components/ui';
 import { RoutePill, ScreenHeader } from '../../components/Header';
@@ -50,6 +53,7 @@ export function TrackScreen() {
   const { t } = useI18n();
   const { colors } = useTheme();
   const { socket } = useRealtime();
+  const dataSaver = useDataSaver();
   const now = useTick();
 
   const [route, setRoute] = useState<Route | null>(null);
@@ -62,6 +66,9 @@ export function TrackScreen() {
   const [online, setOnline] = useState(true);
   const [offline, setOffline] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackNotice, setFeedbackNotice] = useState<string | null>(null);
+  const [crowdLevel, setCrowdLevel] = useState<'low' | 'medium' | 'high'>('medium');
 
   const favorite = useMemo(
     () =>
@@ -224,6 +231,34 @@ export function TrackScreen() {
     }
   }
 
+  async function submitRating(rating: 'up' | 'down'): Promise<void> {
+    if (!jeepney || feedbackBusy) return;
+    setFeedbackBusy(true);
+    setFeedbackNotice(null);
+    try {
+      await api.ratings.create({ driverId: jeepney.driverId, rating });
+      setFeedbackNotice(t('feedback.ratingSent'));
+    } catch (caught) {
+      setError(t(errorKey(caught)));
+    } finally {
+      setFeedbackBusy(false);
+    }
+  }
+
+  async function submitCrowd(): Promise<void> {
+    if (!jeepney || feedbackBusy) return;
+    setFeedbackBusy(true);
+    setFeedbackNotice(null);
+    try {
+      await api.crowd.report({ jeepneyId: jeepney.jeepneyId, level: crowdLevel });
+      setFeedbackNotice(t('feedback.crowdSent'));
+    } catch (caught) {
+      setError(t(errorKey(caught)));
+    } finally {
+      setFeedbackBusy(false);
+    }
+  }
+
   const markers = useMemo<MapMarker[]>(() => {
     const list: MapMarker[] = [];
     for (const stop of route?.stops ?? []) {
@@ -317,36 +352,62 @@ export function TrackScreen() {
 
         {jeepney ? (
           <>
-            <View
-              style={{
-                borderRadius: radii.lg,
-                overflow: 'hidden',
-                borderWidth: 1,
-                borderColor: colors.border,
-                height: 300,
-              }}
-            >
-              <MapView
-                markers={markers}
-                route={(route?.stops ?? []).map((stop) => ({ lat: stop.lat, lng: stop.lng }))}
-                routeColor={route?.color ?? colors.primary}
-                fitKey={params.jeepneyId}
-                onMarkerPress={(markerId) => {
-                  if (markerId.startsWith('stop:')) {
-                    const next = markerId.slice(5);
-                    setStopId((current) => (current === next ? null : next));
-                  }
+            {dataSaver ? (
+              <Card style={{ gap: spacing.sm }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+                  <Ionicons name="cloud-offline-outline" size={24} color={colors.textMuted} />
+                  <View style={{ flex: 1 }}>
+                    <AppText variant="label">{t('dataSaver.mapHidden')}</AppText>
+                    <AppText variant="tiny" color={colors.textMuted}>
+                      {t('dataSaver.mapHiddenBody')}
+                    </AppText>
+                  </View>
+                </View>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <Badge
+                    label={t(statusKey(jeepney.driverStatus))}
+                    tone={statusTone(jeepney.driverStatus)}
+                    icon="radio"
+                  />
+                  {stale ? (
+                    <Badge label={t('home.stale')} tone="amber" icon="cloud-offline-outline" />
+                  ) : null}
+                </View>
+              </Card>
+            ) : (
+              <View
+                style={{
+                  borderRadius: radii.lg,
+                  overflow: 'hidden',
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  height: 300,
                 }}
-              />
-              <View style={{ position: 'absolute', top: 10, left: 10, gap: 6 }}>
-                <Badge
-                  label={t(statusKey(jeepney.driverStatus))}
-                  tone={statusTone(jeepney.driverStatus)}
-                  icon="radio"
+              >
+                <MapView
+                  markers={markers}
+                  route={(route?.stops ?? []).map((stop) => ({ lat: stop.lat, lng: stop.lng }))}
+                  routeColor={route?.color ?? colors.primary}
+                  fitKey={params.jeepneyId}
+                  onMarkerPress={(markerId) => {
+                    if (markerId.startsWith('stop:')) {
+                      const next = markerId.slice(5);
+                      setStopId((current) => (current === next ? null : next));
+                    }
+                  }}
                 />
-                {stale ? <Badge label={t('home.stale')} tone="amber" icon="cloud-offline-outline" /> : null}
+                <View style={{ position: 'absolute', top: 10, left: 10, gap: 6 }}>
+                  <Badge
+                    label={t(statusKey(jeepney.driverStatus))}
+                    tone={statusTone(jeepney.driverStatus)}
+                    icon="radio"
+                  />
+                  {stale ? (
+                    <Badge label={t('home.stale')} tone="amber" icon="cloud-offline-outline" />
+                  ) : null}
+                </View>
               </View>
-            </View>
+            )}
 
             {stale ? (
               <View
@@ -470,6 +531,63 @@ export function TrackScreen() {
               />
             </Card>
 
+            <SectionHeader title={t('feedback.title')} icon="star-outline" />
+            <Card style={{ gap: spacing.md }}>
+              <View style={{ gap: 6 }}>
+                <AppText variant="label" color={colors.textMuted}>
+                  {t('feedback.rateDriver')}
+                </AppText>
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  <Button
+                    label={t('feedback.up')}
+                    icon="thumbs-up-outline"
+                    variant="success"
+                    loading={feedbackBusy}
+                    onPress={() => void submitRating('up')}
+                    style={{ flex: 1 }}
+                  />
+                  <Button
+                    label={t('feedback.down')}
+                    icon="thumbs-down-outline"
+                    variant="secondary"
+                    loading={feedbackBusy}
+                    onPress={() => void submitRating('down')}
+                    style={{ flex: 1 }}
+                  />
+                </View>
+              </View>
+              <View style={{ gap: 6 }}>
+                <AppText variant="label" color={colors.textMuted}>
+                  {t('feedback.crowd')}
+                </AppText>
+                <Segmented<'low' | 'medium' | 'high'>
+                  value={crowdLevel}
+                  onChange={setCrowdLevel}
+                  options={[
+                    { value: 'low', label: t('feedback.crowdLow') },
+                    { value: 'medium', label: t('feedback.crowdMedium') },
+                    { value: 'high', label: t('feedback.crowdHigh') },
+                  ]}
+                />
+                <Button
+                  label={t('feedback.sendCrowd')}
+                  icon="people-outline"
+                  variant="ghost"
+                  size="sm"
+                  loading={feedbackBusy}
+                  onPress={() => void submitCrowd()}
+                />
+              </View>
+              {feedbackNotice ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Ionicons name="checkmark-circle" size={16} color={colors.success} />
+                  <AppText variant="caption" color={colors.success}>
+                    {feedbackNotice}
+                  </AppText>
+                </View>
+              ) : null}
+            </Card>
+
             <View style={{ flexDirection: 'row', gap: spacing.sm }}>
               <Button
                 label={t('track.message')}
@@ -490,6 +608,18 @@ export function TrackScreen() {
                 }
                 variant="secondary"
                 icon="flag-outline"
+                style={{ flex: 1 }}
+              />
+              <Button
+                label={t('share.title')}
+                onPress={() =>
+                  navigation.navigate('ShareTrip', {
+                    jeepneyId: jeepney.jeepneyId,
+                    ...(jeepney.routeId ? { routeId: jeepney.routeId } : {}),
+                  })
+                }
+                variant="secondary"
+                icon="link-outline"
                 style={{ flex: 1 }}
               />
             </View>

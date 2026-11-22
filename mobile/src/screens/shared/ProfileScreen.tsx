@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { errorKey } from '../../lib/errors';
+import { useDataSaver, setDataSaver } from '../../lib/preferences';
 import { registerPushToken, unregisterPushToken } from '../../lib/push';
 import { useAuth } from '../../context/AuthContext';
 import { useI18n, type Language } from '../../i18n';
 import { useTheme, type ThemeMode } from '../../theme/ThemeProvider';
 import { radii, spacing } from '../../theme/theme';
+import type { RootStackParamList } from '../../navigation/types';
 import {
   AppText,
   Avatar,
@@ -25,9 +29,11 @@ import {
 import { ScreenHeader } from '../../components/Header';
 
 export function ProfileScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user, driver, logout, updateProfile } = useAuth();
   const { t, language, setLanguage } = useI18n();
   const { colors, mode, setMode } = useTheme();
+  const dataSaver = useDataSaver();
 
   const [displayName, setDisplayName] = useState(user?.displayName ?? '');
   const [phone, setPhone] = useState(user?.phone ?? '');
@@ -191,6 +197,50 @@ export function ProfileScreen() {
               style={{ flex: 1 }}
             />
           </View>
+        </Card>
+
+        <SectionHeader title={t('profile.preferences')} icon="options-outline" />
+        <Card style={{ gap: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Ionicons name="cloud-offline-outline" size={22} color={colors.primary} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="label">{t('dataSaver.title')}</AppText>
+              <AppText variant="tiny" color={colors.textMuted}>
+                {t('dataSaver.hint')}
+              </AppText>
+            </View>
+          </View>
+          <Segmented<'off' | 'on'>
+            value={dataSaver ? 'on' : 'off'}
+            onChange={(value) => void setDataSaver(value === 'on')}
+            options={[
+              { value: 'off', label: t('dataSaver.off') },
+              { value: 'on', label: t('dataSaver.on') },
+            ]}
+          />
+          <Button
+            label={t('reminders.title')}
+            variant="secondary"
+            icon="notifications-outline"
+            onPress={() => navigation.navigate('Reminders')}
+            full
+          />
+          <Button
+            label={t('announcements.title')}
+            variant="secondary"
+            icon="megaphone-outline"
+            onPress={() => navigation.navigate('Announcements')}
+            full
+          />
+          {user.role === 'student' ? (
+            <Button
+              label={t('lostFound.title')}
+              variant="secondary"
+              icon="briefcase-outline"
+              onPress={() => navigation.navigate('LostFound')}
+              full
+            />
+          ) : null}
         </Card>
 
         {user.role === 'driver' && driver ? (
