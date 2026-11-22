@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { asyncHandler } from '../../lib/http';
 import { requireAuth } from '../../middleware/auth';
 import { requireRole } from '../../middleware/roles';
+import { userContentLimiter } from '../../middleware/rate-limit';
 import { validate } from '../../middleware/validate';
 import * as controller from './report.controller';
 import {
@@ -14,7 +15,7 @@ import {
 export const reportRouter = Router();
 
 reportRouter.use(requireAuth);
-reportRouter.post('/', validate(reportCreateSchema), asyncHandler(controller.create));
+reportRouter.post('/', userContentLimiter, validate(reportCreateSchema), asyncHandler(controller.create));
 reportRouter.get('/mine', asyncHandler(controller.mine));
 
 export const adminReportRouter = Router();

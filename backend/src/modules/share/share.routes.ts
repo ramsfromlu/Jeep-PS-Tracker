@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { asyncHandler } from '../../lib/http';
 import { requireAuth } from '../../middleware/auth';
+import { userContentLimiter } from '../../middleware/rate-limit';
 import { validate } from '../../middleware/validate';
 import * as controller from './share.controller';
 import { shareCreateSchema } from './share.schemas';
@@ -15,6 +16,12 @@ export const shareRouter = Router();
 shareRouter.get('/:token', validate(tokenParamSchema, 'params'), asyncHandler(controller.get));
 
 // Authenticated
-shareRouter.post('/', requireAuth, validate(shareCreateSchema), asyncHandler(controller.create));
+shareRouter.post(
+  '/',
+  requireAuth,
+  userContentLimiter,
+  validate(shareCreateSchema),
+  asyncHandler(controller.create),
+);
 shareRouter.get('/', requireAuth, asyncHandler(controller.list));
 shareRouter.delete('/:id', requireAuth, validate(idParamSchema, 'params'), asyncHandler(controller.revoke));

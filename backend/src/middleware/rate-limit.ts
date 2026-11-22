@@ -37,3 +37,14 @@ export const writeLimiter = rateLimit({
   legacyHeaders: false,
   handler: rateLimitHandler,
 });
+
+// Student/driver submissions (waiting requests, ratings, reports, lost & found, etc.).
+// Keyed per authenticated user so one noisy account cannot throttle a shared NAT/IP.
+export const userContentLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: env.USER_CONTENT_RATE_LIMIT_PER_10_MIN,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimitHandler,
+  keyGenerator: (req) => req.auth?.userId ?? req.ip ?? 'anonymous',
+});

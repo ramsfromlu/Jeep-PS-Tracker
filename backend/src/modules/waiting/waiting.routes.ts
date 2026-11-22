@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { asyncHandler } from '../../lib/http';
 import { requireAuth } from '../../middleware/auth';
 import { requireRole } from '../../middleware/roles';
+import { userContentLimiter } from '../../middleware/rate-limit';
 import { validate } from '../../middleware/validate';
 import * as controller from './waiting.controller';
 import { waitingRequestCreateSchema } from './waiting.schemas';
@@ -15,6 +16,7 @@ waitingRouter.post(
   '/',
   requireAuth,
   requireRole('student'),
+  userContentLimiter,
   validate(waitingRequestCreateSchema),
   asyncHandler(controller.create),
 );

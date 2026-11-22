@@ -46,6 +46,7 @@ const schema = z.object({
   TRIP_CLEANUP_INTERVAL_MS: z.coerce.number().int().positive().default(60_000),
   CHAT_RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(20),
   LOGIN_RATE_LIMIT_PER_15_MIN: z.coerce.number().int().positive().default(20),
+  USER_CONTENT_RATE_LIMIT_PER_10_MIN: z.coerce.number().int().positive().default(20),
   TRUST_PROXY: booleanString('false'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });

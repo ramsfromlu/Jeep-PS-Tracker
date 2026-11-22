@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { asyncHandler } from '../../lib/http';
 import { requireAuth } from '../../middleware/auth';
 import { requireRole } from '../../middleware/roles';
+import { userContentLimiter } from '../../middleware/rate-limit';
 import { validate } from '../../middleware/validate';
 import * as controller from './sos.controller';
 import { sosCreateSchema, sosIdParamSchema } from './sos.schemas';
@@ -12,6 +13,7 @@ sosRouter.post(
   '/',
   requireAuth,
   requireRole('driver'),
+  userContentLimiter,
   validate(sosCreateSchema),
   asyncHandler(controller.raise),
 );
