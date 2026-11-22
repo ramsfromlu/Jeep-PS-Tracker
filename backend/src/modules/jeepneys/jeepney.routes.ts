@@ -13,6 +13,9 @@ import {
 
 export const jeepneyRouter = Router();
 
+// Public (limited) jeepney info for QR scans
+jeepneyRouter.get('/:jeepneyId/public', asyncHandler(controller.publicInfo));
+
 jeepneyRouter.use(requireAuth, requireRole('admin'));
 jeepneyRouter.get('/', asyncHandler(controller.list));
 jeepneyRouter.post('/', validate(jeepneyCreateSchema), asyncHandler(controller.create));

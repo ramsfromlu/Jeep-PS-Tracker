@@ -14,6 +14,7 @@ import {
   SuccessNote,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
+import { QrCode } from '../components/QrCode';
 
 interface JeepneyForm {
   plateNo: string;
@@ -50,6 +51,7 @@ export function JeepneysPage(): ReactNode {
   const [assigning, setAssigning] = useState<Jeepney | null>(null);
   const [assignDriverId, setAssignDriverId] = useState('');
   const [assigningBusy, setAssigningBusy] = useState(false);
+  const [qrJeepney, setQrJeepney] = useState<Jeepney | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -242,6 +244,7 @@ export function JeepneysPage(): ReactNode {
                           Disable
                         </Button>
                       ) : null}
+                       <Button size="sm" variant="ghost" onClick={() => setQrJeepney(jeepney)}>QR</Button>
                     </td>
                   </tr>
                 ))}
@@ -362,6 +365,20 @@ export function JeepneysPage(): ReactNode {
             </p>
           ) : null}
         </div>
+      </Modal>
+      <Modal
+        open={qrJeepney !== null}
+        title={qrJeepney ? `QR code · ${qrJeepney.plateNo}` : 'QR code'}
+        onClose={() => setQrJeepney(null)}
+      >
+        {qrJeepney ? (
+          <div className="stack" style={{ alignItems: 'center', gap: 12 }}>
+            <QrCode value={`jeep:${qrJeepney.id}`} size={220} />
+            <p className="muted small">
+              {qrJeepney.plateNo} · {qrJeepney.route?.name ?? 'Unassigned'}
+            </p>
+          </div>
+        ) : null}
       </Modal>
     </div>
   );

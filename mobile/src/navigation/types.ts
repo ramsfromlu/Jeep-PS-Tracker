@@ -22,6 +22,8 @@ export type RootStackParamList = {
   DriverTabs: NavigatorScreenParams<DriverTabParamList> | undefined;
   Track: { jeepneyId: string; routeId?: string };
   ArrivalBoard: { routeId: string; stopId: string };
+  QrScan: undefined;
+  JeepInfo: { jeepneyId: string };
   Conversation: {
     conversationId: string;
     counterpartName: string;

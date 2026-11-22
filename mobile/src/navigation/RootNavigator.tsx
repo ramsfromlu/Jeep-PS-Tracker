@@ -9,6 +9,8 @@ import { StudentTabs } from './StudentTabs';
 import { DriverTabs } from './DriverTabs';
 import { TrackScreen } from '../screens/student/TrackScreen';
 import { ArrivalBoardScreen } from '../screens/student/ArrivalBoardScreen';
+import { QrScanScreen } from '../screens/shared/QrScanScreen';
+import { JeepInfoScreen } from '../screens/shared/JeepInfoScreen';
 import { ConversationScreen } from '../screens/shared/ConversationScreen';
 import { ReportScreen } from '../screens/shared/ReportScreen';
 import { ShareTripScreen } from '../screens/shared/ShareTripScreen';
@@ -53,6 +55,8 @@ export function RootNavigator() {
             <Stack.Screen name="StudentTabs" component={StudentTabs} />
             <Stack.Screen name="Track" component={TrackScreen} />
             <Stack.Screen name="ArrivalBoard" component={ArrivalBoardScreen} />
+            <Stack.Screen name="QrScan" component={QrScanScreen} />
+            <Stack.Screen name="JeepInfo" component={JeepInfoScreen} />
             <Stack.Screen name="Conversation" component={ConversationScreen} />
             <Stack.Screen name="Report" component={ReportScreen} />
             <Stack.Screen name="ShareTrip" component={ShareTripScreen} />

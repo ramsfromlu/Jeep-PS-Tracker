@@ -384,6 +384,18 @@ export const api = {
     raise: (input: { lat?: number; lng?: number; message?: string }) =>
       request<SosAlert>('/sos', { method: 'POST', body: input }),
   },
+  jeepneys: {
+    publicInfo: (jeepneyId: string) =>
+      request<{
+        id: string;
+        plateNo: string;
+        bodyNo: string | null;
+        capacity: number;
+        route: { code: string; name: string; color: string } | null;
+        driverFirstName: string | null;
+        driverStatus: string;
+      }>(`/jeepneys/${jeepneyId}/public`, { auth: false }),
+  },
   waiting: {
     create: (input: { routeId: string; stopId: string }) =>
       request<{ id: string; routeId: string; stopId: string; expiresAt: string; createdAt: string }>(
