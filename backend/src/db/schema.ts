@@ -91,10 +91,14 @@ export const stops = mysqlTable(
     lat: coordinate('lat').notNull(),
     lng: coordinate('lng').notNull(),
     isActive: boolean('is_active').notNull().default(true),
+    deletedAt: datetime('deleted_at', { fsp: 3 }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [index('stops_coords_idx').on(table.lat, table.lng)],
+  (table) => [
+    index('stops_coords_idx').on(table.lat, table.lng),
+    index('stops_deleted_idx').on(table.deletedAt),
+  ],
 );
 
 export const jeepneys = mysqlTable(

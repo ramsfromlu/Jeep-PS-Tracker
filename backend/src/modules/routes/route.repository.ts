@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { db } from '../../db/client';
 import { routeStops, routes, stops } from '../../db/schema';
 
@@ -18,7 +18,7 @@ export async function listRouteRows(options: { activeOnly?: boolean } = {}) {
     })
     .from(routes)
     .leftJoin(routeStops, eq(routeStops.routeId, routes.id))
-    .leftJoin(stops, eq(routeStops.stopId, stops.id))
+    .leftJoin(stops, and(eq(routeStops.stopId, stops.id), isNull(stops.deletedAt)))
     .where(options.activeOnly ? eq(routes.isActive, true) : undefined)
     .orderBy(asc(routes.name), asc(routeStops.sequence));
 }
@@ -28,7 +28,7 @@ export async function findRouteRows(routeId: string): Promise<RouteStopRow[]> {
     .select({ route: routes, stop: stops, sequence: routeStops.sequence })
     .from(routes)
     .leftJoin(routeStops, eq(routeStops.routeId, routes.id))
-    .leftJoin(stops, eq(routeStops.stopId, stops.id))
+    .leftJoin(stops, and(eq(routeStops.stopId, stops.id), isNull(stops.deletedAt)))
     .where(eq(routes.id, routeId))
     .orderBy(asc(routeStops.sequence));
 }
@@ -91,7 +91,7 @@ export async function getRouteStops(routeId: string) {
       sequence: routeStops.sequence,
     })
     .from(routeStops)
-    .innerJoin(stops, eq(routeStops.stopId, stops.id))
+    .innerJoin(stops, and(eq(routeStops.stopId, stops.id), isNull(stops.deletedAt)))
     .where(eq(routeStops.routeId, routeId))
     .orderBy(asc(routeStops.sequence));
 }
@@ -99,4 +99,14 @@ export async function getRouteStops(routeId: string) {
 export async function countRouteStops(routeId: string) {
   const rows = await db.select().from(routeStops).where(eq(routeStops.routeId, routeId));
   return rows.length;
+}
+
+export async function findRoutesUsingStop(stopId: string) {
+  return db
+    .select({ id: routes.id, name: routes.name })
+    .from(routeStops)
+    .innerJoin(routes, eq(routeStops.routeId, routes.id))
+    .innerJoin(stops, and(eq(routeStops.stopId, stops.id), isNull(stops.deletedAt)))
+    .where(eq(routeStops.stopId, stopId))
+    .orderBy(asc(routes.name));
 }

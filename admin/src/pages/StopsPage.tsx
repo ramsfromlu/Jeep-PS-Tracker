@@ -39,6 +39,9 @@ export function StopsPage(): ReactNode {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
   const [coordinateError, setCoordinateError] = useState('');
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -151,6 +154,34 @@ export function StopsPage(): ReactNode {
     }
   }
 
+  async function confirmDelete(): Promise<void> {
+    if (!selected || deleting) return;
+    setDeleting(true);
+    setDeleteError('');
+    try {
+      await api<unknown>(`/admin/stops/${selected.id}`, { method: 'DELETE' });
+      setStops((current) => current.filter((stop) => stop.id !== selected.id));
+      setSelectedId(null);
+      setDeleteOpen(false);
+      setNotice('Stop deleted.');
+    } catch (caught) {
+      const message =
+        caught instanceof ApiError
+          ? caught.message
+          : caught instanceof Error
+            ? caught.message
+            : 'Could not delete the stop';
+      const routes = (caught instanceof ApiError ? (caught.details as { routes?: Array<{ name: string }> } | undefined)?.routes : undefined) ?? [];
+      if (routes.length > 0) {
+        setDeleteError(`This stop is used by: ${routes.map((route) => route.name).join(', ')}. Remove it from those routes first, or use Disable instead.`);
+      } else {
+        setDeleteError(message);
+      }
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   if (loading) return <Spinner label="Loading stops" />;
 
   return (
@@ -239,7 +270,16 @@ export function StopsPage(): ReactNode {
                     Disable
                   </Button>
                 ) : null}
-              </div>
+                 <Button
+                   variant="danger"
+                   onClick={() => {
+                     setDeleteError('');
+                     setDeleteOpen(true);
+                   }}
+                 >
+                   Delete
+                 </Button>
+               </div>
             </Card>
           ) : null}
         </div>
@@ -344,6 +384,34 @@ export function StopsPage(): ReactNode {
              height="320px"
            />
         </form>
+      </Modal>
+      <Modal
+        open={deleteOpen}
+        title="Delete stop?"
+        onClose={() => {
+          if (!deleting) setDeleteOpen(false);
+        }}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDeleteOpen(false)} disabled={deleting}>
+              Cancel
+            </Button>
+            <Button variant="danger" onClick={() => void confirmDelete()} loading={deleting} disabled={deleting}>
+              Delete
+            </Button>
+          </>
+        }
+      >
+        {deleteError ? <p className="note note--error">{deleteError}</p> : null}
+        <p>
+          Delete <strong>{selected?.name}</strong>?
+        </p>
+        <p className="muted small">
+          Coordinates: {selected?.lat.toFixed(6)}, {selected?.lng.toFixed(6)}
+        </p>
+        <p className="note note--error">
+          This cannot be undone. Students' favorites and alerts for this stop will be removed.
+        </p>
       </Modal>
     </div>
   );

@@ -4,6 +4,8 @@ import { requireAuth } from '../../middleware/auth';
 import { requireRole } from '../../middleware/roles';
 import { validate } from '../../middleware/validate';
 import * as controller from './admin.controller';
+import * as stopController from '../stops/stop.controller';
+import { stopIdParamSchema } from '../stops/stop.schemas';
 import {
   adminApproveSchema,
   adminDriverIdParamSchema,
@@ -62,4 +64,9 @@ adminRouter.post(
   '/locations/cleanup',
   validate(cleanupQuerySchema, 'query'),
   asyncHandler(controller.cleanup),
+);
+adminRouter.delete(
+  '/stops/:stopId',
+  validate(stopIdParamSchema, 'params'),
+  asyncHandler(stopController.remove),
 );

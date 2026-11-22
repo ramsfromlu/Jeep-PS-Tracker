@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, ne } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, isNull, ne } from 'drizzle-orm';
 import { db } from '../../db/client';
 import {
   drivers,
@@ -19,7 +19,7 @@ export async function listStudentStopAlerts(studentId: string) {
       route: routes,
     })
     .from(stopAlerts)
-    .innerJoin(stops, eq(stopAlerts.stopId, stops.id))
+    .innerJoin(stops, and(eq(stopAlerts.stopId, stops.id), isNull(stops.deletedAt)))
     .innerJoin(routes, eq(stopAlerts.routeId, routes.id))
     .where(eq(stopAlerts.studentId, studentId))
     .orderBy(routes.name, stops.name);
@@ -29,7 +29,7 @@ export async function findStopInRoute(routeId: string, stopId: string) {
   const [row] = await db
     .select({ stopId: routeStops.stopId })
     .from(routeStops)
-    .innerJoin(stops, eq(routeStops.stopId, stops.id))
+    .innerJoin(stops, and(eq(routeStops.stopId, stops.id), isNull(stops.deletedAt)))
     .where(
       and(
         eq(routeStops.routeId, routeId),
@@ -62,6 +62,10 @@ export async function deleteStopAlert(studentId: string, alertId: string) {
     .where(and(eq(stopAlerts.id, alertId), eq(stopAlerts.studentId, studentId)));
 }
 
+export async function deleteStopAlertsForStop(stopId: string) {
+  await db.delete(stopAlerts).where(eq(stopAlerts.stopId, stopId));
+}
+
 export async function listStopAlertsForRoute(routeId: string) {
   return db
     .select({
@@ -75,7 +79,7 @@ export async function listStopAlertsForRoute(routeId: string) {
       stopLng: stops.lng,
     })
     .from(stopAlerts)
-    .innerJoin(stops, eq(stopAlerts.stopId, stops.id))
+    .innerJoin(stops, and(eq(stopAlerts.stopId, stops.id), isNull(stops.deletedAt)))
     .innerJoin(users, eq(stopAlerts.studentId, users.id))
     .where(
       and(

@@ -74,3 +74,9 @@ This is more reliable than a background geofence that requires the app to be run
 ## D014 — In-app notification mirror
 Every push is also inserted into `notifications` (last 30 shown). Push is best-effort;
 the inbox gives students a fallback on devices without Google Play services.
+
+## Stop deletion
+- Stops use soft delete via nullable \deleted_at\ on \stops\; all read queries filter \deleted_at IS NULL\.
+- Safe delete is exposed as \DELETE /api/v1/admin/stops/:stopId\ and is blocked when the stop is referenced by any route (409 with route ids/names).
+- Deletion runs in one transaction: remove stop alerts, then soft-delete the stop.
+- Admin UI uses a confirmation modal and removes the stop from the list without a full reload.

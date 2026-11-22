@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { notFound } from '../../lib/errors';
+import { conflict, notFound } from '../../lib/errors';
+import { logger } from '../../lib/logger';
+import { db } from '../../db/client';
+import { stops, stopAlerts } from '../../db/schema';
+import { and, eq, isNull } from 'drizzle-orm';
+import * as routeRepository from '../routes/route.repository';
 import { toStopDto, type StopDto } from '../routes/route.mapper';
 import {
   findStop,
@@ -40,4 +45,28 @@ export async function disableStop(stopId: string): Promise<StopDto> {
   if (!existing) throw notFound('Stop not found', 'STOP_NOT_FOUND');
   const stop = await updateStopRow(stopId, { isActive: false });
   return toStopDto(stop!);
+}
+
+export async function deleteStop(stopId: string, actorId: string): Promise<void> {
+  const existing = await findStop(stopId);
+  if (!existing) throw notFound('Stop not found', 'STOP_NOT_FOUND');
+
+  const routesUsingStop = await routeRepository.findRoutesUsingStop(stopId);
+  if (routesUsingStop.length > 0) {
+    throw conflict(
+      `This stop is used by: ${routesUsingStop.map((route) => route.name).join(', ')}. Remove it from those routes first, or use Disable instead.`,
+      'STOP_IN_USE',
+      { routes: routesUsingStop },
+    );
+  }
+
+  await db.transaction(async (tx) => {
+    await tx.delete(stopAlerts).where(eq(stopAlerts.stopId, stopId));
+    await tx
+      .update(stops)
+      .set({ deletedAt: new Date(), isActive: false })
+      .where(and(eq(stops.id, stopId), isNull(stops.deletedAt)));
+  });
+
+  logger.info({ actorId, stopId, stopName: existing.name }, 'Stop deleted');
 }

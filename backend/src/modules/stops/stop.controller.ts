@@ -29,3 +29,10 @@ export async function disable(req: Request, res: Response): Promise<void> {
   const stop = await stopService.disableStop(getStringParam(req, 'stopId'));
   sendData(res, stop);
 }
+
+export async function remove(req: Request, res: Response): Promise<void> {
+  const stopId = getStringParam(req, 'stopId');
+  const actorId = req.currentUser?.id ?? req.auth?.userId ?? 'unknown';
+  await stopService.deleteStop(stopId, actorId);
+  res.status(204).send();
+}
