@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNo
 import { api, ApiError } from '../lib/api';
 import type { Stop } from '../types';
 import { LiveMap, type MapMarker } from '../components/LiveMap';
+import { LocationPicker } from '../components/LocationPicker';
 import {
   Badge,
   Button,
@@ -37,6 +38,7 @@ export function StopsPage(): ReactNode {
   const [form, setForm] = useState<StopForm>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const [coordinateError, setCoordinateError] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -84,6 +86,7 @@ export function StopsPage(): ReactNode {
       isActive: true,
     });
     setFormError('');
+    setCoordinateError('');
     setOpen(true);
   }
 
@@ -96,6 +99,7 @@ export function StopsPage(): ReactNode {
       isActive: stop.isActive,
     });
     setFormError('');
+    setCoordinateError('');
     setOpen(true);
   }
 
@@ -103,11 +107,18 @@ export function StopsPage(): ReactNode {
     event.preventDefault();
     setSaving(true);
     setFormError('');
+    const lat = Number(form.lat);
+    const lng = Number(form.lng);
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      setCoordinateError('Enter a valid latitude (-90 to 90) and longitude (-180 to 180).');
+      setSaving(false);
+      return;
+    }
     try {
       const payload = {
         name: form.name.trim(),
-        lat: Number(form.lat),
-        lng: Number(form.lng),
+        lat,
+        lng,
         isActive: form.isActive,
       };
       if (editing) {
@@ -268,7 +279,16 @@ export function StopsPage(): ReactNode {
                 min={-90}
                 max={90}
                 value={form.lat}
-                onChange={(event) => setForm({ ...form, lat: event.target.value })}
+                onChange={(event) => {
+                   const next = event.target.value;
+                   setForm((current) => ({ ...current, lat: next }));
+                   const parsed = Number(next);
+                   if (!Number.isFinite(parsed) || parsed < -90 || parsed > 90) {
+                     setCoordinateError('Latitude must be between -90 and 90.');
+                   } else {
+                     setCoordinateError('');
+                   }
+                 }}
                 required
               />
             </Field>
@@ -279,7 +299,16 @@ export function StopsPage(): ReactNode {
                 min={-180}
                 max={180}
                 value={form.lng}
-                onChange={(event) => setForm({ ...form, lng: event.target.value })}
+                onChange={(event) => {
+                   const next = event.target.value;
+                   setForm((current) => ({ ...current, lng: next }));
+                   const parsed = Number(next);
+                   if (!Number.isFinite(parsed) || parsed < -180 || parsed > 180) {
+                     setCoordinateError('Longitude must be between -180 and 180.');
+                   } else {
+                     setCoordinateError('');
+                   }
+                 }}
                 required
               />
             </Field>
@@ -294,25 +323,26 @@ export function StopsPage(): ReactNode {
               <span>Visible to students</span>
             </label>
           </Field>
-          <LiveMap
-            markers={
-              Number.isFinite(Number(form.lat)) && Number.isFinite(Number(form.lng))
-                ? [
-                    {
-                      id: 'draft',
-                      lat: Number(form.lat),
-                      lng: Number(form.lng),
-                      label: form.name || 'New stop pin',
-                      color: '#f59e0b',
-                    },
-                  ]
-                : []
-            }
-            height="260px"
-            onPick={(lat, lng) =>
-              setForm((current) => ({ ...current, lat: lat.toFixed(6), lng: lng.toFixed(6) }))
-            }
-          />
+           {coordinateError ? <p className="note note--error">{coordinateError}</p> : null}
+           <LocationPicker
+             value={
+               Number.isFinite(Number(form.lat)) &&
+               Number(form.lat) >= -90 &&
+               Number(form.lat) <= 90 &&
+               Number.isFinite(Number(form.lng)) &&
+               Number(form.lng) >= -180 &&
+               Number(form.lng) <= 180
+                 ? { lat: Number(form.lat), lng: Number(form.lng) }
+                 : { lat: 14.598, lng: 121.011 }
+             }
+             onChange={(lat, lng) =>
+               setForm((current) => ({ ...current, lat: lat.toFixed(6), lng: lng.toFixed(6) }))
+             }
+             onSelect={(result) => {
+               setForm((current) => (current.name.trim() ? current : { ...current, name: result.name }));
+             }}
+             height="320px"
+           />
         </form>
       </Modal>
     </div>

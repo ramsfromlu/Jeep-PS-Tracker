@@ -1530,3 +1530,14 @@ select.input {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.location-picker { display: grid; gap: 8px; }
+.location-picker__search { display: flex; gap: 8px; align-items: center; }
+.location-picker__search .input { flex: 1; }
+.location-picker__meta { display: flex; justify-content: space-between; gap: 8px; }
+.location-picker__dropdown { position: relative; z-index: 20; display: grid; gap: 2px; max-height: 220px; overflow: auto; border: 1px solid var(--border, #334155); border-radius: 10px; background: var(--surface, #0f172a); padding: 4px; }
+.location-picker__result { display: grid; gap: 2px; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.location-picker__result:hover, .location-picker__result--active { background: var(--surface-alt, #1e293b); }
+.location-picker__result small { opacity: 0.75; white-space: normal; }
+.location-picker__state { padding: 10px; text-align: center; opacity: 0.75; }
+.location-picker__state--error { color: var(--danger, #f87171); }
+.location-picker__map { border-radius: 12px; overflow: hidden; }
