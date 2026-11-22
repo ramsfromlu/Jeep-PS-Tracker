@@ -133,6 +133,11 @@ export const en = {
   'home.noRoute': 'No active routes',
   'home.noRouteBody': 'Ask the admin to publish a route. Routes appear here as soon as they are active.',
   'home.noJeep': 'No jeepney on this route right now',
+  'arrival.title': 'Arrival board',
+  'arrival.noJeep': 'No jeepney on this route right now',
+  'arrival.noJeepBody': 'Subscribe to get notified when a driver goes on duty.',
+  'arrival.notifyMe': 'Notify me',
+  'arrival.nextJeeps': '{{count}} jeepney on the way',
   'home.waitingHere': 'I am waiting here',
   'home.waitingActive': 'Waiting request active (tap to cancel)',
   'home.noJeepBody':
@@ -527,6 +532,11 @@ export const fil: Record<TranslationKey, string> = {
   'home.noRoute': 'Walang aktibong ruta',
   'home.noRouteBody': 'Pakisabi sa admin na mag-publish ng ruta. Lalabas ito agad kapag aktibo na.',
   'home.noJeep': 'Walang jeep sa rutang ito ngayon',
+  'arrival.title': 'Board ng pagdating',
+  'arrival.noJeep': 'Walang jeep sa rutang ito ngayon',
+  'arrival.noJeepBody': 'Mag-subscribe para maabisuhan kapag may drayber na naka-duty.',
+  'arrival.notifyMe': 'Abisuhan ako',
+  'arrival.nextJeeps': '{{count}} jeep na paparating',
   'home.waitingHere': 'Naghihintay ako rito',
   'home.waitingActive': 'Aktibo ang waiting request (pindutin para kanselahin)',
   'home.noJeepBody':

@@ -21,6 +21,7 @@ export type RootStackParamList = {
   StudentTabs: NavigatorScreenParams<StudentTabParamList> | undefined;
   DriverTabs: NavigatorScreenParams<DriverTabParamList> | undefined;
   Track: { jeepneyId: string; routeId?: string };
+  ArrivalBoard: { routeId: string; stopId: string };
   Conversation: {
     conversationId: string;
     counterpartName: string;

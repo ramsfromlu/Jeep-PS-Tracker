@@ -8,6 +8,7 @@ import { RegisterScreen } from '../screens/auth/RegisterScreen';
 import { StudentTabs } from './StudentTabs';
 import { DriverTabs } from './DriverTabs';
 import { TrackScreen } from '../screens/student/TrackScreen';
+import { ArrivalBoardScreen } from '../screens/student/ArrivalBoardScreen';
 import { ConversationScreen } from '../screens/shared/ConversationScreen';
 import { ReportScreen } from '../screens/shared/ReportScreen';
 import { NotificationsScreen } from '../screens/shared/NotificationsScreen';
@@ -50,6 +51,7 @@ export function RootNavigator() {
           <>
             <Stack.Screen name="StudentTabs" component={StudentTabs} />
             <Stack.Screen name="Track" component={TrackScreen} />
+            <Stack.Screen name="ArrivalBoard" component={ArrivalBoardScreen} />
             <Stack.Screen name="Conversation" component={ConversationScreen} />
             <Stack.Screen name="Report" component={ReportScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
