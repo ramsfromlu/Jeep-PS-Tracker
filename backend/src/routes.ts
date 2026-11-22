@@ -15,6 +15,7 @@ import { adminSosRouter, sosRouter } from './modules/sos/sos.routes';
 import { stopRouter } from './modules/stops/stop.routes';
 import { waitingRouter } from './modules/waiting/waiting.routes';
 import { shareRouter } from './modules/share/share.routes';
+import { ratingRouter, crowdRouter } from './modules/ratings/rating.routes';
 
 export const apiRouter = Router();
 
@@ -23,6 +24,8 @@ apiRouter.use('/routes', routeRouter);
 apiRouter.use('/stops', stopRouter);
 apiRouter.use('/waiting', waitingRouter);
 apiRouter.use('/share', shareRouter);
+apiRouter.use('/ratings', ratingRouter);
+apiRouter.use('/crowd', crowdRouter);
 apiRouter.use('/jeepneys', jeepneyRouter);
 apiRouter.use('/drivers', driverRouter);
 apiRouter.use('/locations', locationRouter);

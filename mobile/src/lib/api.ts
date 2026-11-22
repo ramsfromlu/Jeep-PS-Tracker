@@ -440,6 +440,17 @@ export const api = {
         data: { location: { lat: number; lng: number; recordedAt: string } | null; jeepney: { plateNo: string } | null; route: { name: string } | null } | null;
       }>(`/share/${token}`, { auth: false }),
   },
+  ratings: {
+    create: (input: { driverId: string; tripId?: string; rating: 'up' | 'down'; comment?: string }) =>
+      request<{ id: string }>('/ratings', { method: 'POST', body: input }),
+    driverSummary: (driverId: string) =>
+      request<{ up: number; down: number; total: number; score: number | null }>(`/ratings/drivers/${driverId}`),
+  },
+  crowd: {
+    report: (input: { jeepneyId: string; level: 'low' | 'medium' | 'high' }) =>
+      request<{ id: string }>('/crowd', { method: 'POST', body: input }),
+    level: (jeepneyId: string) => request<{ level: string | null }>(`/crowd/${jeepneyId}`),
+  },
 } satisfies Record<string, unknown>;
 
 export type Api = typeof api;

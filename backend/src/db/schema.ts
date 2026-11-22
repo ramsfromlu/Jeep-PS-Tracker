@@ -531,6 +531,46 @@ export const shareLinks = mysqlTable(
   ],
 );
 
+export const driverRatings = mysqlTable(
+  'driver_ratings',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    driverId: varchar('driver_id', { length: 36 })
+      .notNull()
+      .references(() => drivers.id, { onDelete: 'cascade' }),
+    studentId: varchar('student_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tripId: varchar('trip_id', { length: 36 }).references(() => trips.id, { onDelete: 'set null' }),
+    rating: mysqlEnum('rating', ['up', 'down']).notNull(),
+    comment: varchar('comment', { length: 280 }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('driver_ratings_driver_idx').on(table.driverId),
+    index('driver_ratings_student_idx').on(table.studentId),
+  ],
+);
+
+export const crowdReports = mysqlTable(
+  'crowd_reports',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    jeepneyId: varchar('jeepney_id', { length: 36 })
+      .notNull()
+      .references(() => jeepneys.id, { onDelete: 'cascade' }),
+    reporterId: varchar('reporter_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    level: mysqlEnum('level', ['low', 'medium', 'high']).notNull(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('crowd_reports_jeepney_idx').on(table.jeepneyId),
+    index('crowd_reports_created_idx').on(table.createdAt),
+  ],
+);
+
 export const waitingRequests = mysqlTable(
   'waiting_requests',
   {
