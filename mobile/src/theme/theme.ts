@@ -110,13 +110,13 @@ export const spacing = {
 } as const;
 
 export const fontSizes = {
-  xs: 11,
-  sm: 13,
-  md: 15,
-  lg: 17,
-  xl: 21,
-  xxl: 27,
-  display: 34,
+  xs: 12,
+  sm: 14,
+  md: 16,
+  lg: 18,
+  xl: 22,
+  xxl: 28,
+  display: 36,
 } as const;
 
 

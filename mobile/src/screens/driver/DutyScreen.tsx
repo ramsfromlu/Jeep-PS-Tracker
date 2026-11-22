@@ -289,6 +289,40 @@ export function DutyScreen() {
 
   return (
     <Screen>
+      {isOnDuty ? (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            paddingHorizontal: spacing.lg,
+            paddingVertical: spacing.sm,
+            backgroundColor: colors.success,
+          }}
+        >
+          <Ionicons name="radio" size={18} color="#ffffff" />
+          <AppText variant="label" color="#ffffff" weight="700" style={{ flex: 1 }}>
+            {t('duty.gpsActive')} · {jeepney.plateNo}
+          </AppText>
+          <Badge label={t(statusKey(driver.status))} tone="green" />
+        </View>
+      ) : (
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: spacing.sm,
+            paddingHorizontal: spacing.lg,
+            paddingVertical: spacing.sm,
+            backgroundColor: colors.surfaceMuted,
+          }}
+        >
+          <Ionicons name="power-outline" size={18} color={colors.textMuted} />
+          <AppText variant="label" color={colors.textMuted} weight="700" style={{ flex: 1 }}>
+            {t('duty.gpsInactive')}
+          </AppText>
+        </View>
+      )}
       <ScreenHeader
         title={t('duty.title')}
         subtitle={t('duty.subtitle')}
@@ -298,15 +332,15 @@ export function DutyScreen() {
             accessibilityLabel={t('duty.sos')}
             onPress={() => void sendSos()}
             style={{
-              width: 42,
-              height: 42,
-              borderRadius: 21,
+              width: 44,
+              height: 44,
+              borderRadius: 22,
               backgroundColor: colors.dangerSoft,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="warning" size={20} color={colors.danger} />
+            <Ionicons name="warning" size={22} color={colors.danger} />
           </Pressable>
         }
       />
