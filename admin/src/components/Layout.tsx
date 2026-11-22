@@ -5,18 +5,48 @@ import { useAuth } from '../context/AuthContext';
 import { authStore } from '../lib/api';
 import { Icon } from './Icon';
 
-const nav = [
-  { to: '/', label: 'Dashboard', icon: 'dashboard' },
-  { to: '/live', label: 'Live map', icon: 'map' },
-  { to: '/routes', label: 'Routes', icon: 'routes' },
-  { to: '/stops', label: 'Stops', icon: 'stops' },
-  { to: '/jeepneys', label: 'Jeepneys', icon: 'jeepneys' },
-  { to: '/drivers', label: 'Drivers', icon: 'drivers' },
-  { to: '/users', label: 'Users', icon: 'users' },
-  { to: '/reports', label: 'Reports', icon: 'reports' },
-  { to: '/sos', label: 'SOS alerts', icon: 'sos' },
-  { to: '/analytics', label: 'Analytics', icon: 'analytics' },
-  { to: '/settings', label: 'Settings', icon: 'settings' },
+interface NavItem {
+  to: string;
+  label: string;
+  icon: string;
+  badge?: number;
+}
+
+interface NavGroup {
+  title: string;
+  items: NavItem[];
+}
+
+const navGroups: NavGroup[] = [
+  {
+    title: 'Operations',
+    items: [
+      { to: '/', label: 'Dashboard', icon: 'dashboard' },
+      { to: '/live', label: 'Live map', icon: 'map' },
+    ],
+  },
+  {
+    title: 'Management',
+    items: [
+      { to: '/routes', label: 'Routes', icon: 'routes' },
+      { to: '/stops', label: 'Stops', icon: 'stops' },
+      { to: '/jeepneys', label: 'Jeepneys', icon: 'jeepneys' },
+      { to: '/drivers', label: 'Drivers', icon: 'drivers' },
+      { to: '/users', label: 'Users', icon: 'users' },
+    ],
+  },
+  {
+    title: 'Monitoring',
+    items: [
+      { to: '/reports', label: 'Reports', icon: 'reports' },
+      { to: '/sos', label: 'SOS alerts', icon: 'sos' },
+      { to: '/analytics', label: 'Analytics', icon: 'analytics' },
+    ],
+  },
+  {
+    title: 'System',
+    items: [{ to: '/settings', label: 'Settings', icon: 'settings' }],
+  },
 ];
 
 export function Layout(): ReactNode {
@@ -50,7 +80,9 @@ export function Layout(): ReactNode {
   }, []);
 
   const title =
-    nav.find((item) => item.to === location.pathname)?.label ?? 'Jeep PS Tracker';
+    navGroups
+      .flatMap((group) => group.items)
+      .find((item) => item.to === location.pathname)?.label ?? 'Jeep PS Tracker';
 
   return (
     <div className="shell">
@@ -63,20 +95,27 @@ export function Layout(): ReactNode {
           </div>
         </div>
 
-        <nav className="nav">
-          {nav.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/'}
-              className={({ isActive }) => `nav__link${isActive ? ' nav__link--active' : ''}`}
-            >
-              <Icon name={item.icon} size={18} />
-              <span>{item.label}</span>
-              {item.to === '/sos' && sosCount > 0 ? <em className="nav__dot" /> : null}
-            </NavLink>
-          ))}
-        </nav>
+         <nav className="nav">
+           {navGroups.map((group) => (
+             <div key={group.title} className="nav__group">
+               <span className="nav__group-title">{group.title}</span>
+               {group.items.map((item) => (
+                 <NavLink
+                   key={item.to}
+                   to={item.to}
+                   end={item.to === '/'}
+                   className={({ isActive }) => `nav__link${isActive ? ' nav__link--active' : ''}`}
+                 >
+                   <Icon name={item.icon} size={18} />
+                   <span>{item.label}</span>
+                   {item.to === '/sos' && sosCount > 0 ? (
+                     <span className="nav__badge">{sosCount > 99 ? '99+' : sosCount}</span>
+                   ) : null}
+                 </NavLink>
+               ))}
+             </div>
+           ))}
+         </nav>
 
         <div className="sidebar__foot">
           <span className={`dot ${connected ? 'dot--on' : 'dot--off'}`} />
