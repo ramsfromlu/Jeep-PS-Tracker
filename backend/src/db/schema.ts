@@ -510,6 +510,27 @@ export const announcementReads = mysqlTable(
   ],
 );
 
+export const shareLinks = mysqlTable(
+  'share_links',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    token: varchar('token', { length: 64 }).notNull().unique(),
+    studentId: varchar('student_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    jeepneyId: varchar('jeepney_id', { length: 36 }).references(() => jeepneys.id, { onDelete: 'set null' }),
+    routeId: varchar('route_id', { length: 36 }).references(() => routes.id, { onDelete: 'set null' }),
+    expiresAt: datetime('expires_at', { fsp: 3 }).notNull(),
+    revokedAt: datetime('revoked_at', { fsp: 3 }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('share_links_token_idx').on(table.token),
+    index('share_links_student_idx').on(table.studentId),
+    index('share_links_expires_idx').on(table.expiresAt),
+  ],
+);
+
 export const waitingRequests = mysqlTable(
   'waiting_requests',
   {

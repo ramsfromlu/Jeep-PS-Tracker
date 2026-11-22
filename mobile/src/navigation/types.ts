@@ -29,6 +29,7 @@ export type RootStackParamList = {
     jeepneyId?: string;
   };
   Report: { driverId?: string; jeepneyId?: string; driverName?: string; plateNo?: string };
+  ShareTrip: undefined;
   Notifications: undefined;
 };
 

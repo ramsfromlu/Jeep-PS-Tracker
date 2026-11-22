@@ -414,6 +414,20 @@ export const api = {
       >('/announcements'),
     markRead: (id: string) => request<void>(`/announcements/${id}/read`, { method: 'POST' }),
   },
+  share: {
+    create: (input: { jeepneyId?: string; routeId?: string; expiresInMinutes?: number }) =>
+      request<{ id: string; token: string; expiresAt: string }>('/share', { method: 'POST', body: input }),
+    list: () =>
+      request<
+        Array<{ id: string; token: string; jeepneyId: string | null; routeId: string | null; expiresAt: string; revokedAt: string | null; createdAt: string }>
+      >('/share'),
+    revoke: (id: string) => request<void>(`/share/${id}`, { method: 'DELETE' }),
+    view: (token: string) =>
+      request<{
+        link: { id: string; token: string; expiresAt: string };
+        data: { location: { lat: number; lng: number; recordedAt: string } | null; jeepney: { plateNo: string } | null; route: { name: string } | null } | null;
+      }>(`/share/${token}`, { auth: false }),
+  },
 } satisfies Record<string, unknown>;
 
 export type Api = typeof api;

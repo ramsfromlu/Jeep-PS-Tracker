@@ -11,6 +11,7 @@ import { TrackScreen } from '../screens/student/TrackScreen';
 import { ArrivalBoardScreen } from '../screens/student/ArrivalBoardScreen';
 import { ConversationScreen } from '../screens/shared/ConversationScreen';
 import { ReportScreen } from '../screens/shared/ReportScreen';
+import { ShareTripScreen } from '../screens/shared/ShareTripScreen';
 import { NotificationsScreen } from '../screens/shared/NotificationsScreen';
 import { navigationRef } from './navigationRef';
 import type { RootStackParamList } from './types';
@@ -54,6 +55,7 @@ export function RootNavigator() {
             <Stack.Screen name="ArrivalBoard" component={ArrivalBoardScreen} />
             <Stack.Screen name="Conversation" component={ConversationScreen} />
             <Stack.Screen name="Report" component={ReportScreen} />
+            <Stack.Screen name="ShareTrip" component={ShareTripScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
           </>
         ) : (
