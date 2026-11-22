@@ -571,6 +571,43 @@ export const crowdReports = mysqlTable(
   ],
 );
 
+export const fareRules = mysqlTable(
+  'fare_rules',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    routeId: varchar('route_id', { length: 36 })
+      .notNull()
+      .references(() => routes.id, { onDelete: 'cascade' }),
+    baseFare: decimal('base_fare', { precision: 8, scale: 2 }).notNull(),
+    perStopFare: decimal('per_stop_fare', { precision: 8, scale: 2 }).notNull().default('0'),
+    studentDiscountPct: int('student_discount_pct').notNull().default(20),
+    pwdDiscountPct: int('pwd_discount_pct').notNull().default(20),
+    seniorDiscountPct: int('senior_discount_pct').notNull().default(20),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index('fare_rules_route_idx').on(table.routeId)],
+);
+
+export const lostFound = mysqlTable(
+  'lost_found',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    reporterId: varchar('reporter_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    routeId: varchar('route_id', { length: 36 }).references(() => routes.id, { onDelete: 'set null' }),
+    jeepneyId: varchar('jeepney_id', { length: 36 }).references(() => jeepneys.id, { onDelete: 'set null' }),
+    description: text('description').notNull(),
+    status: mysqlEnum('status', ['open', 'claimed', 'closed']).notNull().default('open'),
+    response: text('response'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index('lost_found_status_idx').on(table.status), index('lost_found_reporter_idx').on(table.reporterId)],
+);
+
 export const waitingRequests = mysqlTable(
   'waiting_requests',
   {

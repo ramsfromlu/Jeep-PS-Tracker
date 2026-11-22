@@ -16,6 +16,7 @@ import { stopRouter } from './modules/stops/stop.routes';
 import { waitingRouter } from './modules/waiting/waiting.routes';
 import { shareRouter } from './modules/share/share.routes';
 import { ratingRouter, crowdRouter } from './modules/ratings/rating.routes';
+import { fareRouter } from './modules/fare/fare.routes';
 
 export const apiRouter = Router();
 
@@ -26,6 +27,7 @@ apiRouter.use('/waiting', waitingRouter);
 apiRouter.use('/share', shareRouter);
 apiRouter.use('/ratings', ratingRouter);
 apiRouter.use('/crowd', crowdRouter);
+apiRouter.use('/fare', fareRouter);
 apiRouter.use('/jeepneys', jeepneyRouter);
 apiRouter.use('/drivers', driverRouter);
 apiRouter.use('/locations', locationRouter);
