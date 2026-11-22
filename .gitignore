@@ -4,6 +4,7 @@ build/
 .expo/
 .expo-shared/
 .android/
+mobile/android/
 .ios/
 coverage/
 *.log
