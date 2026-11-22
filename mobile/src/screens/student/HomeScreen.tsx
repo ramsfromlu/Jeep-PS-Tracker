@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as Location from 'expo-location';
+import NetInfo from '@react-native-community/netinfo';
 import { api } from '../../lib/api';
 import { errorKey } from '../../lib/errors';
 import { formatDistance, formatEta, greetingKey, relativeTime } from '../../lib/format';
@@ -60,7 +61,15 @@ export function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locationNote, setLocationNote] = useState<string | null>(null);
+  const [online, setOnline] = useState(true);
   const [subscribing, setSubscribing] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      setOnline(Boolean(state.isConnected));
+    });
+    return () => unsubscribe();
+  }, []);
 
   const selectedRoute = useMemo(
     () => routes.find((item) => item.id === routeId) ?? live?.route ?? null,
@@ -430,6 +439,23 @@ export function HomeScreen() {
         >
           {error ? <ErrorBanner message={error} onRetry={() => void refresh()} /> : null}
           {locationNote ? <ErrorBanner message={locationNote} /> : null}
+          {!online ? (
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: spacing.sm,
+                backgroundColor: colors.warningSoft,
+                borderRadius: radii.md,
+                padding: spacing.md,
+              }}
+            >
+              <Ionicons name="cloud-offline-outline" size={18} color={colors.warning} />
+              <AppText variant="caption" color={colors.warning} style={{ flex: 1 }}>
+                {t('duty.offlineBanner')}
+              </AppText>
+            </View>
+          ) : null}
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {routes.map((item) => {
