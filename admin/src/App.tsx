@@ -14,6 +14,9 @@ import { ReportsPage } from './pages/ReportsPage';
 import { SosPage } from './pages/SosPage';
 import { AnalyticsPage } from './pages/AnalyticsPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { FarePage } from './pages/FarePage';
+import { AnnouncementsPage } from './pages/AnnouncementsPage';
+import { LostFoundPage } from './pages/LostFoundPage';
 
 function BootScreen(): ReactNode {
   return (
@@ -45,6 +48,9 @@ export function App(): ReactNode {
             <Route path="/jeepneys" element={<JeepneysPage />} />
             <Route path="/drivers" element={<DriversPage />} />
             <Route path="/users" element={<UsersPage />} />
+            <Route path="/fare" element={<FarePage />} />
+            <Route path="/announcements" element={<AnnouncementsPage />} />
+            <Route path="/lost-found" element={<LostFoundPage />} />
             <Route path="/reports" element={<ReportsPage />} />
             <Route path="/sos" element={<SosPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />

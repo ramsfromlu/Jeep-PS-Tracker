@@ -72,6 +72,12 @@ export function statusLabel(status: string): string {
       return 'Acknowledged';
     case 'resolved':
       return 'Resolved';
+    case 'claimed':
+      return 'Claimed';
+    case 'closed':
+      return 'Closed';
+    case 'inactive':
+      return 'Inactive';
     case 'open':
       return 'Open';
     case 'reviewing':
@@ -98,6 +104,11 @@ export function statusTone(status: string): 'green' | 'amber' | 'red' | 'blue' |
     case 'completed':
     case 'resolved':
       return 'blue';
+    case 'claimed':
+      return 'green';
+    case 'closed':
+    case 'inactive':
+      return 'slate';
     default:
       return 'slate';
   }

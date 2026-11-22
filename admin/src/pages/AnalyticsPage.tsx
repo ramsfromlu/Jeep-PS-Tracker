@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from '../lib/api';
 import { formatDistance, formatDuration, formatDateTime } from '../lib/format';
-import type { AdminStats, AdminTrip, Paginated, RouteAnalyticsRow } from '../types';
+import type { AdminStats, AdminTrip, DemandAnalytics, Paginated, RouteAnalyticsRow } from '../types';
 import { Badge, Card, ErrorNote, Spinner } from '../components/ui';
 import { Icon } from '../components/Icon';
 
 export function AnalyticsPage(): ReactNode {
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [routes, setRoutes] = useState<RouteAnalyticsRow[]>([]);
+  const [demand, setDemand] = useState<DemandAnalytics | null>(null);
   const [trips, setTrips] = useState<Paginated<AdminTrip> | null>(null);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -15,14 +16,16 @@ export function AnalyticsPage(): ReactNode {
 
   const load = useCallback(async () => {
     try {
-      const [statsData, routeStats, tripPage] = await Promise.all([
+      const [statsData, routeStats, tripPage, demandData] = await Promise.all([
         api<AdminStats>('/admin/stats'),
         api<RouteAnalyticsRow[]>('/admin/analytics/routes'),
         api<Paginated<AdminTrip>>(`/admin/trips?page=${page}&pageSize=10`),
+        api<DemandAnalytics>('/admin/analytics/demand'),
       ]);
       setStats(statsData);
       setRoutes(routeStats);
       setTrips(tripPage);
+      setDemand(demandData);
       setError('');
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'Failed to load analytics');
@@ -42,6 +45,14 @@ export function AnalyticsPage(): ReactNode {
   const maxDaily = useMemo(
     () => Math.max(1, ...(stats?.dailyTrips.map((row) => row.total) ?? [1])),
     [stats],
+  );
+  const maxWaitingHour = useMemo(
+    () => Math.max(1, ...(demand?.hours.map((row) => row.waiting) ?? [1])),
+    [demand],
+  );
+  const demandTotal = useMemo(
+    () => (demand?.routes ?? []).reduce((sum, row) => sum + row.waiting, 0),
+    [demand],
   );
 
   if (loading && !stats) return <Spinner label="Loading analytics" />;
@@ -119,6 +130,92 @@ export function AnalyticsPage(): ReactNode {
           </div>
         </Card>
       </div>
+
+      <div className="grid grid--two">
+        <Card title="Waiting demand by hour" subtitle="Waiting requests in the last 7 days">
+          <div className="bars bars--tall">
+            {(demand?.hours ?? []).map((row) => (
+              <div className="bars__col" key={row.hour} title={`${row.hour}:00 — ${row.waiting} waiting`}>
+                {row.waiting > 0 ? <span className="bars__value">{row.waiting}</span> : null}
+                <span
+                  className="bars__bar"
+                  style={{ height: `${Math.max(2, (row.waiting / maxWaitingHour) * 100)}%` }}
+                />
+                <span className="bars__label">{row.hour % 3 === 0 ? row.hour : ''}</span>
+              </div>
+            ))}
+          </div>
+          <p className="muted small">
+            {demandTotal} waiting requests across {(demand?.routes ?? []).length} routes.
+          </p>
+        </Card>
+
+        <Card title="Crowd reports (24h)" subtitle="How full jeepneys were reported">
+          <div className="stat-grid">
+            <div className="stat stat--green">
+              <span className="stat__label">Not crowded</span>
+              <strong className="stat__value">{demand?.crowd.low ?? 0}</strong>
+            </div>
+            <div className="stat stat--amber">
+              <span className="stat__label">Moderately full</span>
+              <strong className="stat__value">{demand?.crowd.medium ?? 0}</strong>
+            </div>
+            <div className="stat stat--red">
+              <span className="stat__label">Packed</span>
+              <strong className="stat__value">{demand?.crowd.high ?? 0}</strong>
+            </div>
+            <div className="stat stat--blue">
+              <span className="stat__label">Open lost & found</span>
+              <strong className="stat__value">{demand?.openLostFound ?? 0}</strong>
+            </div>
+          </div>
+        </Card>
+      </div>
+
+      <Card title="Demand and coverage per route" subtitle="Waiting requests and trips in the last 7 days">
+        {(demand?.routes.length ?? 0) === 0 ? (
+          <p className="muted">No waiting requests or trips in the last 7 days.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Route</th>
+                  <th>Waiting requests</th>
+                  <th>Trips</th>
+                  <th>Where students wait</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(demand?.routes ?? []).map((row) => (
+                  <tr key={row.routeId ?? 'unknown'}>
+                    <td>
+                      <strong>{row.routeCode ?? '—'}</strong>
+                      <div className="cell-sub">{row.routeName ?? 'Unknown route'}</div>
+                    </td>
+                    <td>{row.waiting}</td>
+                    <td>{row.trips}</td>
+                    <td>
+                      <span className="hbar__track" style={{ width: 160 }}>
+                        <span
+                          className="hbar__fill"
+                          style={{
+                            width: `${Math.max(
+                              2,
+                              (row.waiting / Math.max(1, ...(demand?.routes ?? []).map((r) => r.waiting))) * 100,
+                            )}%`,
+                            background: '#0e7490',
+                          }}
+                        />
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
       <Card title="Route performance" subtitle="Informational statistics — the app never relies on a fixed timetable.">
         <div className="table-wrap">

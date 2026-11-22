@@ -33,12 +33,15 @@ const navGroups: NavGroup[] = [
       { to: '/jeepneys', label: 'Jeepneys', icon: 'jeepneys' },
       { to: '/drivers', label: 'Drivers', icon: 'drivers' },
       { to: '/users', label: 'Users', icon: 'users' },
+      { to: '/fare', label: 'Fare rules', icon: 'fare' },
     ],
   },
   {
     title: 'Monitoring',
     items: [
       { to: '/reports', label: 'Reports', icon: 'reports' },
+      { to: '/announcements', label: 'Announcements', icon: 'announcements' },
+      { to: '/lost-found', label: 'Lost & found', icon: 'lostfound' },
       { to: '/sos', label: 'SOS alerts', icon: 'sos' },
       { to: '/analytics', label: 'Analytics', icon: 'analytics' },
     ],

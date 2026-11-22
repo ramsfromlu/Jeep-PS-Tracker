@@ -221,3 +221,58 @@ export interface NotificationItem {
   isRead: boolean;
   createdAt: string;
 }
+
+export interface FareRule {
+  id: string;
+  routeId: string;
+  baseFare: string;
+  perStopFare: string;
+  studentDiscountPct: number;
+  pwdDiscountPct: number;
+  seniorDiscountPct: number;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Announcement {
+  id: string;
+  title: string;
+  message: string;
+  severity: 'info' | 'warning' | 'urgent';
+  routeId: string | null;
+  routeName: string | null;
+  startsAt: string;
+  endsAt: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+export interface LostFoundItem {
+  id: string;
+  reporterId: string;
+  reporterName: string | null;
+  routeId: string | null;
+  routeName: string | null;
+  routeCode: string | null;
+  jeepneyId: string | null;
+  plateNo: string | null;
+  description: string;
+  status: 'open' | 'claimed' | 'closed';
+  response: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DemandAnalytics {
+  hours: { hour: number; waiting: number }[];
+  routes: {
+    routeId: string | null;
+    routeCode: string | null;
+    routeName: string | null;
+    waiting: number;
+    trips: number;
+  }[];
+  crowd: { low: number; medium: number; high: number };
+  openLostFound: number;
+}
