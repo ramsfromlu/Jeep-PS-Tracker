@@ -8,14 +8,20 @@ let socket: Socket | null = null;
 export function getSocket(): Socket {
   const token = authStore.access;
   if (socket) {
-    socket.auth = { token };
-    if (!socket.connected) socket.connect();
+    if (token) socket.auth = { token };
+    // Only reconnect once a token exists; avoids an unauthorized connect attempt
+    // during the login transition and needless socket churn in StrictMode.
+    if (token && !socket.connected) socket.connect();
     return socket;
   }
 
+  // WebSocket-only: the admin runs behind Vite's WS proxy in dev, and Socket.IO's
+  // long-polling upgrade aborts the pending HTTP request, which surfaces as
+  // "ws proxy socket error: write ECONNABORTED" in the Vite console.
   socket = io(SOCKET_URL, {
-    auth: { token },
-    transports: ['websocket', 'polling'],
+    auth: token ? { token } : {},
+    transports: ['websocket'],
+    autoConnect: Boolean(token),
     reconnectionAttempts: 20,
     reconnectionDelayMax: 8_000,
   });

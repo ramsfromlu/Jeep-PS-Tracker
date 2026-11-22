@@ -1,8 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
-import { io } from 'socket.io-client';
 import { useAuth } from '../context/AuthContext';
-import { authStore } from '../lib/api';
+import { getSocket } from '../lib/socket';
 import { Icon } from './Icon';
 
 interface NavItem {
@@ -64,21 +63,25 @@ export function Layout(): ReactNode {
   }, [location.pathname]);
 
   useEffect(() => {
-    const socket = io(
-      (import.meta.env.VITE_SOCKET_URL as string | undefined) ?? undefined,
-      {
-        auth: { token: authStore.access },
-        transports: ['websocket', 'polling'],
-      },
-    );
-    socket.on('connect', () => setConnected(true));
-    socket.on('disconnect', () => setConnected(false));
+    // Use the shared singleton instead of a second connection. Under StrictMode
+    // this effect runs twice; only detach our own listeners on cleanup so we do
+    // not tear down a connection other screens still rely on.
+    const socket = getSocket();
+    const onConnect = () => setConnected(true);
+    const onDisconnect = () => setConnected(false);
     const bump = () => setSosCount((count) => count + 1);
+
+    socket.on('connect', onConnect);
+    socket.on('disconnect', onDisconnect);
     socket.on('sos:alert', bump);
     socket.on('sos:update', bump);
+    if (socket.connected) setConnected(true);
+
     return () => {
-      socket.removeAllListeners();
-      socket.disconnect();
+      socket.off('connect', onConnect);
+      socket.off('disconnect', onDisconnect);
+      socket.off('sos:alert', bump);
+      socket.off('sos:update', bump);
     };
   }, []);
 
