@@ -29,3 +29,8 @@ export async function unreadCount(req: Request, res: Response): Promise<void> {
 export async function publicDriver(req: Request, res: Response): Promise<void> {
   sendData(res, await driverService.getPublicDriver(getStringParam(req, 'driverId')));
 }
+
+export async function summary(req: Request, res: Response): Promise<void> {
+  const date = typeof req.query.date === 'string' ? req.query.date : undefined;
+  sendData(res, await driverService.getDailySummary(req.auth!.userId, date));
+}

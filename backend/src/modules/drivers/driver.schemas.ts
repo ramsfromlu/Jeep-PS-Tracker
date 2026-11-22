@@ -18,5 +18,12 @@ export const driverTripsQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).optional(),
 });
 
+export const driverSummaryQuerySchema = z.object({
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD')
+    .optional(),
+});
+
 export type DriverDutyInput = z.infer<typeof driverDutySchema>;
 export type DriverProfileInput = z.infer<typeof driverProfileSchema>;

@@ -8,6 +8,10 @@ import {
   locationBatchSchema,
   locationPointSchema,
 } from '../../src/modules/locations/location.schemas';
+import { reminderUpdateSchema } from '../../src/modules/reminders/reminder.schemas';
+import { lostFoundCreateSchema } from '../../src/modules/lostfound/lostfound.schemas';
+import { fareCalculateSchema, fareRuleCreateSchema } from '../../src/modules/fare/fare.schemas';
+import { ratingCreateSchema } from '../../src/modules/ratings/rating.schemas';
 
 describe('input validation', () => {
   it('normalises email casing', () => {
@@ -99,5 +103,54 @@ describe('input validation', () => {
     };
     assert.equal(stopAlertCreateSchema.safeParse({ ...base, radiusMeters: 400 }).success, true);
     assert.equal(stopAlertCreateSchema.safeParse({ ...base, radiusMeters: 10 }).success, false);
+  });
+
+  it('validates reminder time and weekdays', () => {
+    const valid = { enabled: true, timeLocal: '07:00', daysOfWeek: [1, 2, 3, 4, 5] };
+    assert.equal(reminderUpdateSchema.safeParse(valid).success, true);
+    assert.equal(reminderUpdateSchema.safeParse({ ...valid, timeLocal: '7am' }).success, false);
+    assert.equal(reminderUpdateSchema.safeParse({ ...valid, daysOfWeek: [] }).success, false);
+    assert.equal(reminderUpdateSchema.safeParse({ ...valid, daysOfWeek: [8] }).success, false);
+  });
+
+  it('requires a meaningful lost & found description', () => {
+    assert.equal(
+      lostFoundCreateSchema.safeParse({ description: 'Black umbrella near the driver seat' })
+        .success,
+      true,
+    );
+    assert.equal(lostFoundCreateSchema.safeParse({ description: 'lost' }).success, false);
+  });
+
+  it('rejects negative fares and impossible discounts', () => {
+    const routeId = '11111111-1111-4111-8111-111111111111';
+    assert.equal(
+      fareRuleCreateSchema.safeParse({ routeId, baseFare: 15 }).success,
+      true,
+    );
+    assert.equal(
+      fareRuleCreateSchema.safeParse({ routeId, baseFare: -1 }).success,
+      false,
+    );
+    assert.equal(
+      fareRuleCreateSchema.safeParse({ routeId, baseFare: 15, studentDiscountPct: 101 }).success,
+      false,
+    );
+  });
+
+  it('restricts fare calculator passenger types', () => {
+    const ids = {
+      routeId: '11111111-1111-4111-8111-111111111111',
+      fromStopId: '22222222-2222-4222-8222-222222222222',
+      toStopId: '33333333-3333-4333-8333-333333333333',
+    };
+    assert.equal(fareCalculateSchema.safeParse({ ...ids, passengerType: 'student' }).success, true);
+    assert.equal(fareCalculateSchema.safeParse({ ...ids, passengerType: 'tourist' }).success, false);
+  });
+
+  it('restricts ratings to up or down', () => {
+    const driverId = '11111111-1111-4111-8111-111111111111';
+    assert.equal(ratingCreateSchema.safeParse({ driverId, rating: 'up' }).success, true);
+    assert.equal(ratingCreateSchema.safeParse({ driverId, rating: 'neutral' }).success, false);
   });
 });

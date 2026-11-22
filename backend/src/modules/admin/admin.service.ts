@@ -18,6 +18,7 @@ import { getActiveSos } from '../sos/sos.service';
 import {
   getAdminCounts,
   getDailyTripCounts,
+  getDemandAnalytics,
   listAdminUsers,
 } from './admin.repository';
 import type { AdminDriverPatchInput } from './admin.schemas';
@@ -193,4 +194,8 @@ export async function routeAnalytics() {
     avgDistanceKm: statByRoute.get(route.id)?.avgDistanceKm ?? null,
     lastTripAt: statByRoute.get(route.id)?.lastTripAt ?? null,
   }));
+}
+
+export async function demandAnalytics() {
+  return getDemandAnalytics();
 }

@@ -8,6 +8,7 @@ import {
   driverDutySchema,
   driverIdParamSchema,
   driverProfileSchema,
+  driverSummaryQuerySchema,
   driverTripsQuerySchema,
 } from './driver.schemas';
 
@@ -38,6 +39,12 @@ driverRouter.get(
   '/me/messages/count',
   requireRole('driver'),
   asyncHandler(controller.unreadCount),
+);
+driverRouter.get(
+  '/me/summary',
+  requireRole('driver'),
+  validate(driverSummaryQuerySchema, 'query'),
+  asyncHandler(controller.summary),
 );
 driverRouter.get(
   '/:driverId',

@@ -1,6 +1,6 @@
-import { and, count, desc, eq, ne, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, lt, ne, or, sql } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { conversations, drivers, jeepneys, messages, routes, trips, users } from '../../db/schema';
+import { conversations, driverRatings, drivers, jeepneys, messages, routes, trips, users } from '../../db/schema';
 import type { DriverWithDetailsRow } from './driver.mapper';
 
 const detailSelection = {
@@ -120,4 +120,72 @@ export async function listActiveDriversForRoute(routeId: string) {
     .innerJoin(jeepneys, eq(drivers.jeepneyId, jeepneys.id))
     .leftJoin(routes, eq(jeepneys.routeId, routes.id))
     .where(and(eq(jeepneys.routeId, routeId), sql`${drivers.status} <> 'offline'`));
+}
+
+export async function getDriverDaySummary(
+  driverId: string,
+  start: Date,
+  end: Date,
+  now = new Date(),
+) {
+  const dayTrips = await db
+    .select({
+      id: trips.id,
+      status: trips.status,
+      startedAt: trips.startedAt,
+      endedAt: trips.endedAt,
+      distanceKm: trips.distanceKm,
+      routeId: trips.routeId,
+      routeName: routes.name,
+      routeCode: routes.code,
+    })
+    .from(trips)
+    .leftJoin(routes, eq(trips.routeId, routes.id))
+    .where(and(eq(trips.driverId, driverId), gte(trips.startedAt, start), lt(trips.startedAt, end)))
+    .orderBy(desc(trips.startedAt));
+
+  const ratingRows = await db
+    .select({ rating: driverRatings.rating, total: count() })
+    .from(driverRatings)
+    .where(
+      and(
+        eq(driverRatings.driverId, driverId),
+        gte(driverRatings.createdAt, start),
+        lt(driverRatings.createdAt, end),
+      ),
+    )
+    .groupBy(driverRatings.rating);
+
+  const up = Number(ratingRows.find((row) => row.rating === 'up')?.total ?? 0);
+  const down = Number(ratingRows.find((row) => row.rating === 'down')?.total ?? 0);
+
+  let distanceKm = 0;
+  let activeMinutes = 0;
+  const routeCounts = new Map<string, { routeId: string; routeCode: string | null; routeName: string | null; trips: number }>();
+
+  for (const trip of dayTrips) {
+    distanceKm += Number(trip.distanceKm ?? 0);
+    const tripEnd = trip.endedAt ?? (trip.status === 'active' ? now : trip.startedAt);
+    activeMinutes += Math.max(0, (tripEnd.getTime() - trip.startedAt.getTime()) / 60000);
+    const key = trip.routeId ?? 'unknown';
+    const entry = routeCounts.get(key) ?? {
+      routeId: key,
+      routeCode: trip.routeCode,
+      routeName: trip.routeName,
+      trips: 0,
+    };
+    entry.trips += 1;
+    routeCounts.set(key, entry);
+  }
+
+  return {
+    date: start.toISOString().slice(0, 10),
+    trips: dayTrips.length,
+    completedTrips: dayTrips.filter((trip) => trip.status === 'completed').length,
+    activeTrips: dayTrips.filter((trip) => trip.status === 'active').length,
+    distanceKm: Math.round(distanceKm * 100) / 100,
+    activeMinutes: Math.round(activeMinutes),
+    ratings: { up, down, total: up + down },
+    routes: [...routeCounts.values()].sort((a, b) => b.trips - a.trips),
+  };
 }

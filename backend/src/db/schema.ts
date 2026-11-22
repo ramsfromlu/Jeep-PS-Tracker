@@ -571,6 +571,24 @@ export const crowdReports = mysqlTable(
   ],
 );
 
+export const reminderPreferences = mysqlTable(
+  'reminder_preferences',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    userId: varchar('user_id', { length: 36 })
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    enabled: boolean('enabled').notNull().default(true),
+    timeLocal: varchar('time_local', { length: 5 }).notNull().default('07:00'),
+    daysOfWeek: varchar('days_of_week', { length: 20 }).notNull().default('1,2,3,4,5'),
+    lastSentOn: varchar('last_sent_on', { length: 10 }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [index('reminder_preferences_enabled_idx').on(table.enabled)],
+);
+
 export const fareRules = mysqlTable(
   'fare_rules',
   {

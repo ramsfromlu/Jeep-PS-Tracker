@@ -60,6 +60,7 @@ adminRouter.get(
   asyncHandler(controller.trips),
 );
 adminRouter.get('/analytics/routes', asyncHandler(controller.analytics));
+adminRouter.get('/analytics/demand', asyncHandler(controller.demand));
 adminRouter.post(
   '/locations/cleanup',
   validate(cleanupQuerySchema, 'query'),

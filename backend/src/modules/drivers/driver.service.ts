@@ -12,6 +12,7 @@ import {
   findActiveTrip,
   findDriverById,
   findDriverByUserId,
+  getDriverDaySummary,
   getUnreadMessageCount,
   listDrivers,
   updateDriver,
@@ -231,4 +232,21 @@ export async function getTrips(userId: string, page: number, pageSize: number) {
 
 export async function getUnreadCount(userId: string): Promise<number> {
   return getUnreadMessageCount(userId);
+}
+
+export async function getDailySummary(userId: string, date?: string) {
+  const row = await detailsFor(userId);
+  const day = date ?? new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const start = new Date(`${day}T00:00:00+08:00`);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  const summary = await getDriverDaySummary(row.driver.id, start, end);
+  return {
+    ...summary,
+    date: day,
+    driverId: row.driver.id,
+    driverName: row.user.displayName,
+    jeepney: row.jeepney
+      ? { id: row.jeepney.id, plateNo: row.jeepney.plateNo, bodyNo: row.jeepney.bodyNo }
+      : null,
+  };
 }

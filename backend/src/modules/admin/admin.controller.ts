@@ -79,6 +79,10 @@ export async function analytics(_req: Request, res: Response): Promise<void> {
   sendData(res, await adminService.routeAnalytics());
 }
 
+export async function demand(_req: Request, res: Response): Promise<void> {
+  sendData(res, await adminService.demandAnalytics());
+}
+
 export async function cleanup(req: Request, res: Response): Promise<void> {
   const query = req.query as { days?: number };
   sendData(res, await cleanupHistory(query.days));

@@ -17,6 +17,8 @@ import { waitingRouter } from './modules/waiting/waiting.routes';
 import { shareRouter } from './modules/share/share.routes';
 import { ratingRouter, crowdRouter } from './modules/ratings/rating.routes';
 import { fareRouter } from './modules/fare/fare.routes';
+import { reminderRouter } from './modules/reminders/reminder.routes';
+import { lostFoundRouter } from './modules/lostfound/lostfound.routes';
 
 export const apiRouter = Router();
 
@@ -28,6 +30,8 @@ apiRouter.use('/share', shareRouter);
 apiRouter.use('/ratings', ratingRouter);
 apiRouter.use('/crowd', crowdRouter);
 apiRouter.use('/fare', fareRouter);
+apiRouter.use('/reminders', reminderRouter);
+apiRouter.use('/lost-found', lostFoundRouter);
 apiRouter.use('/jeepneys', jeepneyRouter);
 apiRouter.use('/drivers', driverRouter);
 apiRouter.use('/locations', locationRouter);
