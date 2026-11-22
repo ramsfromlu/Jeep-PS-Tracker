@@ -159,6 +159,37 @@ Index: `(user_id, created_at)`.
 Every push sent to a user is also persisted here so the mobile app can render an inbox and
 mark items read (`POST /notifications/read` marks all unread items for the caller).
 
+### share_links
+`id PK, user_id FK CASCADE, jeepney_id FK SET NULL, route_id FK SET NULL, token VARCHAR UNIQUE,
+expires_at, revoked_at NULL, created_at`
+Indexes: `user_id`, `token`, `expires_at`.
+Opaque token only; links can be revoked early and are rejected after `expires_at`.
+
+### driver_ratings
+`id PK, driver_id FK CASCADE, student_id FK CASCADE, trip_id FK SET NULL,
+rating ENUM(up,down), comment VARCHAR(280) NULL, created_at`
+Indexes: `driver_id`, `student_id`.
+
+### crowd_reports
+`id PK, jeepney_id FK CASCADE, reporter_id FK CASCADE, level ENUM(low,medium,high), created_at`
+Indexes: `jeepney_id`, `created_at` (only reports from the last 15 minutes are aggregated).
+
+### fare_rules
+`id PK, route_id FK CASCADE, base_fare DECIMAL(8,2), per_stop_fare DECIMAL(8,2) DEFAULT 0,
+student_discount_pct INT DEFAULT 20, pwd_discount_pct INT DEFAULT 20,
+senior_discount_pct INT DEFAULT 20, is_active, created_at, updated_at`
+Index: `route_id`. Fare is computed in app code from stop sequence, never stored per trip.
+
+### lost_found
+`id PK, reporter_id FK CASCADE, route_id FK SET NULL, jeepney_id FK SET NULL,
+description TEXT, status ENUM(open,claimed,closed), response TEXT NULL, created_at, updated_at`
+Indexes: `status`, `reporter_id`.
+
+### reminder_preferences
+`id PK, user_id FK CASCADE UNIQUE, enabled, time_local VARCHAR(5) DEFAULT '07:00',
+days_of_week VARCHAR(20) DEFAULT '1,2,3,4,5', last_sent_on VARCHAR(10) NULL, created_at, updated_at`
+Index: `enabled`. The reminder job runs every minute and compares against Asia/Manila time.
+
 ## Operational notes
 
 - Charset `utf8mb4`, collation `utf8mb4_unicode_ci`; InnoDB.

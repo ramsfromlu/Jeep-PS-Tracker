@@ -75,6 +75,45 @@ This is more reliable than a background geofence that requires the app to be run
 Every push is also inserted into `notifications` (last 30 shown). Push is best-effort;
 the inbox gives students a fallback on devices without Google Play services.
 
+## D015 - Per-user rate limits for user-generated content
+The global API limiter (600/min per IP) is too coarse for posts that create rows. A separate limiter
+allows 20 submissions per 10 minutes per authenticated user (`req.auth.userId`, falling back to IP)
+on waiting requests, share links, ratings, crowd reports, reports, SOS and lost & found. Chat already
+uses an indexed MySQL count so it cannot be bypassed by rotating IPs. The limit is configurable via
+`USER_CONTENT_RATE_LIMIT_PER_10_MIN`. IP-only limits were rejected because campus NAT would throttle
+every student together.
+
+## D016 - Retention windows for Tier 1-3 data
+`runRetentionCleanup()` removes expired refresh tokens immediately, notifications after 60 days,
+waiting requests and share links after 7 days, archived announcements 30 days after `ends_at`, crowd
+reports after 1 day, driver ratings after 180 days, closed lost & found after 90 days, and location
+history after the configured 30 days. Open lost & found reports and active fare rules are never
+pruned. These rows are operational or feedback data, not a legal ledger; keeping them forever would
+grow the database without improving live features.
+
+## D017 - Fare computed from route stop sequence
+Fares are never stored per trip. Each route has one `fare_rules` row (base fare, per-stop fare,
+discount percentages) and the calculator counts the stop-sequence delta. This avoids maintaining a
+fare table for every stop pair and makes admin edits apply immediately. Discounts are capped at 100%
+and the client never decides the final price.
+
+## D018 - Server-side daily reminders in Asia/Manila
+Preferences store a local wall-clock time (`HH:MM`) and weekdays; the backend job evaluates them in
+Asia/Manila and uses a `last_sent_on` guard so a user gets at most one reminder per day even if the
+job runs repeatedly. Client-side scheduling was rejected because phones are often locked or offline
+at the reminder time.
+
+## D019 - Data saver is client-side only
+The toggle lives in AsyncStorage and hides the Leaflet WebView on Home/Track while reducing
+nearest-jeepney polling from 25 s to 60 s. The backend contract is unchanged, so no server state or
+extra endpoint is needed. Socket updates remain active because they are event-driven rather than
+polling.
+
+## D020 - Lost & found stays within the reporter/admin boundary
+Students can only list their own reports (`/lost-found/mine`); admins see all reports and can reply
+with a status and response. No public lost & found list was added, preventing strangers from harvesting
+descriptions or student identities. The admin response is shown only to the original reporter.
+
 ## Stop deletion
 - Stops use soft delete via nullable \deleted_at\ on \stops\; all read queries filter \deleted_at IS NULL\.
 - Safe delete is exposed as \DELETE /api/v1/admin/stops/:stopId\ and is blocked when the stop is referenced by any route (409 with route ids/names).

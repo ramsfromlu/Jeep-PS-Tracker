@@ -1,6 +1,6 @@
 # Project progress
 
-Last updated: 2026-11-20
+Last updated: 2026-11-22
 
 This file records what is finished, what is in motion, and what is blocked. It is updated at the end of
 each phase so the repository can be resumed from a clean checkout.
@@ -17,14 +17,15 @@ each phase so the repository can be resumed from a clean checkout.
 | 5 | Student experience: live map, nearest jeepney, favorites, alerts, subscriptions, chat, reports, notifications | Complete |
 | 6 | Driver experience: duty toggle, seats, background GPS task, offline queue, chat, SOS, trips | Complete |
 | 7 | Push notifications (Expo) and in-app notification mirror | Complete (backend + mobile client) |
-| 8 | Hardening, tests, retention jobs verification | Complete (mobile unit tests added; backend/admin/mobile typecheck and lint pass) |
-| 9 | Deployment guide, fresh-clone verification, final documentation | In progress |
+| 8 | Hardening, tests, retention jobs verification | Complete |
+| 9 | Deployment guide, fresh-clone verification, final documentation | Complete |
+| 10 | Tier 1–3 feature expansion (waiting, arrivals, announcements, share, QR, ratings, crowd, planner, fares, data saver, reminders, driver summary, demand analytics, lost & found) | Complete |
 
 ## What works today
 
 ### Backend (`backend/`)
 
-- Drizzle ORM schema with 19 tables, migration `0000_nostalgic_texas_twister.sql` applied to MySQL 8.
+- Drizzle ORM schema with 28 tables; migrations `0000`–`0007` applied to the local MySQL 8 database.
 - Seed script with two routes, six stops, three jeepneys, three drivers (one pending), two students and an admin.
 - JWT access tokens (15 min) plus rotating opaque refresh tokens hashed at rest.
 - Duty-based driver availability with stale-duty sweep; no fixed timetable anywhere.
@@ -33,8 +34,14 @@ each phase so the repository can be resumed from a clean checkout.
 - Stop-proximity alerts with server-side evaluation and cooldown, favorites, route subscriptions.
 - Conversations and messages with sent/delivered/read receipts, typing indicators and push fan-out.
 - Reports, SOS, admin stats/live/users/trips/analytics, notification mirror.
+- Tier 1–3 endpoints: waiting requests, announcements, share links, driver ratings, crowd reports,
+  fare rules/calculator, reminders, lost & found, driver daily summary and demand analytics.
+- User-generated submissions are rate limited per authenticated user (20 per 10 min by default,
+  configurable with `USER_CONTENT_RATE_LIMIT_PER_10_MIN`); chat uses a MySQL-backed limiter.
+- Retention job prunes expired tokens, old notifications, waiting requests, share links, archived
+  announcements, crowd reports, ratings, closed lost & found and location history.
 - Socket.IO authentication and events for locations, driver status, chat, SOS and reports.
-- Unit tests: 38 passing with `node --test` through `tsx`.
+- Unit tests: 45 passing with `node --test` through `tsx`.
 - `npm run typecheck --workspace backend` and `npm run lint --workspace backend` pass.
 
 ### Admin (`admin/`)
@@ -45,11 +52,13 @@ each phase so the repository can be resumed from a clean checkout.
 - Live map with route filter, socket updates plus polling fallback, selected-jeepney details and SOS pins.
 - Routes page with create/edit/disable and drag-free stop ordering.
 - Stops page with map picking, search and detail panel.
-- Jeepney fleet CRUD and driver assignment.
+- Jeepney fleet CRUD, driver assignment and printable/scannable `jeep:<uuid>` QR codes.
 - Driver approvals, rejection, force-offline and jeepney reassignment.
 - Users directory, report triage with admin notes, SOS console, route analytics and recent trips.
+- New pages: fare rule CRUD, announcements management, lost & found triage, and demand analytics
+  (hourly waiting bars, crowd distribution, per-route demand table).
 - Settings: profile update, API health check and Expo push test.
-- Unit tests: 6 passing (`node --test`), lint and typecheck clean, production build succeeds.
+- Unit tests: 9 passing (`node --test`), lint and typecheck clean, production build succeeds.
 
 ### Mobile (`mobile/`)
 
@@ -60,6 +69,9 @@ each phase so the repository can be resumed from a clean checkout.
 - Real-time socket subscriptions for locations, driver status, chat, SOS and notifications; REST chat with optimistic messages and receipts.
 - Push registration/deep links through Expo Notifications with in-app notification inbox.
 - Dark mode, English/Filipino i18n, favorites, stop alerts, route subscriptions, report/feedback, SOS.
+- New screens: arrival board, share trip, QR scan/jeep info, trip planner, fare calculator, lost & found,
+  daily reminders and announcements. Driver ratings, crowd reports and share links are reachable from
+  the tracking screen; data saver hides the map on Home/Track and slows polling.
 - Unit tests: 7 passing (`node --test` through `tsx`); typecheck and lint clean.
 
 ### Local environment notes
@@ -70,17 +82,17 @@ each phase so the repository can be resumed from a clean checkout.
   `rollup` to `@rollup/wasm-node` so Vite dev/build and Vitest work without the native addon.
 - Backend dev server: `npm run dev --workspace backend` (port 4000).
 - Admin dev server: `npm run dev --workspace admin` (port 5173).
+- Metro dev server: `npm run dev --workspace mobile` (port 8081).
 
 ## Next up
 
-1. Mobile app foundation and both role experiences.
-2. Push token registration from the mobile app and notification deep links.
-3. Opt-in MySQL integration tests against `jeep_ps_tracker_test`.
-4. Update `docs/DATABASE.md` and `docs/API.md` for the `notifications` table and notification endpoints.
-5. Deployment guide and fresh-clone verification.
+1. Verify background GPS, push notifications and QR camera scanning on a real development build.
+2. Add opt-in MySQL integration tests against `jeep_ps_tracker_test`.
+3. Tune demand analytics and fare rules with real operational data.
 
 ## Known limitations
 
-- Expo push notifications and background GPS need a development build; Expo Go cannot run them.
+- Expo push notifications, background GPS and QR camera scanning need a development build; Expo Go cannot run them.
+- Waiting-request distance verification is deliberately soft: no student location is stored solely for that check.
 - The admin dashboard cannot be built with the native Rollup addon on this machine; the WASM override is used.
 - Docker Compose has been authored but not executed locally (no Docker engine available).

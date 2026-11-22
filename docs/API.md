@@ -151,6 +151,79 @@ Sending emits `message:new` to `conversation:<id>` and each participant's `user:
 | DELETE | `/announcements/:id` | admin | remove |
 | POST | `/announcements/:id/read` | auth | mark as read |
 
+## Share my trip
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| POST | `/share` | auth | `{jeepneyId?, routeId?, expiresInMinutes?}`; at least one target |
+| GET | `/share` | auth | list own share links |
+| DELETE | `/share/:id` | auth | revoke a link immediately |
+| GET | `/share/:token` | public | latest shared location; 404 when expired/revoked |
+
+## Driver ratings and crowd reports
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| POST | `/ratings` | auth | `{driverId, tripId?, rating: 'up'\|'down', comment?}` |
+| GET | `/ratings/drivers/:driverId` | auth | `{up, down, total, score}` |
+| POST | `/crowd` | auth | `{jeepneyId, level: 'low'\|'medium'\|'high'}` |
+| GET | `/crowd/:jeepneyId` | auth | most-reported level in the last 15 minutes |
+
+## Fares
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| GET | `/fare` | auth | list fare rules |
+| POST | `/fare` | admin | `{routeId, baseFare, perStopFare?, studentDiscountPct?, pwdDiscountPct?, seniorDiscountPct?}` |
+| PATCH | `/fare/:id` | admin | partial update, including `isActive` |
+| DELETE | `/fare/:id` | admin | remove a rule |
+| POST | `/fare/calculate` | auth | `{routeId, fromStopId, toStopId, passengerType?: 'regular'\|'student'\|'pwd'\|'senior'}` |
+
+## Daily reminders
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| GET | `/reminders/me` | auth | current preference (defaults to off, 07:00, Mon-Fri) |
+| PUT | `/reminders/me` | auth | `{enabled, timeLocal: 'HH:MM', daysOfWeek: [1-7]}`; evaluated in Asia/Manila |
+
+## Lost and found
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| POST | `/lost-found` | auth | `{description (10-1000 chars), routeId?, jeepneyId?}` |
+| GET | `/lost-found/mine` | auth | own reports |
+| GET | `/lost-found?status=` | admin | all reports, optional `open\|claimed\|closed` |
+| PATCH | `/lost-found/:id` | admin | `{status?, response?}`; response is shown to the student |
+
+## Driver daily summary
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| GET | `/drivers/me/summary?date=YYYY-MM-DD` | driver | trips, distance, active minutes, ratings and routes for the day (defaults to today in Asia/Manila) |
+
+## Public jeepney info (QR scans)
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| GET | `/jeepneys/:jeepneyId/public` | public | plate, body number, capacity, route and driver first name only |
+
+## Admin demand analytics
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| GET | `/admin/analytics/demand` | admin | 24 hourly waiting buckets, per-route demand, crowd distribution (24h), open lost & found count |
+
+## Rate limits and retention
+
+- Global API limit: 600 requests/minute per client; login: 20 per 15 minutes; chat: 20 messages/minute
+  per user (MySQL-backed).
+- User-generated submissions: 20 per 10 minutes per authenticated user by default
+  (`USER_CONTENT_RATE_LIMIT_PER_10_MIN`). Applies to `POST /waiting`, `/share`, `/ratings`, `/crowd`,
+  `/reports`, `/sos` and `/lost-found`. Exceeding the limit returns `429 RATE_LIMITED`.
+- Retention: waiting requests and share links 7 days, archived announcements 30 days after end,
+  crowd reports 1 day, ratings 180 days, closed lost & found 90 days, notifications 60 days,
+  location history 30 days. Expired refresh tokens are removed immediately.
+
 ## WebSocket
 
 Connect with `auth: { token: accessToken }` (or `Authorization` header). Handshake errors:

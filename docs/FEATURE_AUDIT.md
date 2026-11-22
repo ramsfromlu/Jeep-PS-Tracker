@@ -33,22 +33,25 @@
 ### Database tables (19)
 users, refresh_tokens, drivers, jeepneys, routes, stops, route_stops, latest_locations, location_history, conversations, messages, favorites, route_subscriptions, stop_alerts, trips, reports, sos_alerts, notification_tokens, notifications
 
-## New features to build (Tier 1)
+## Tier 1–3 expansion — delivered
+
+All features below are complete across database, backend, admin, mobile, i18n, tests and docs.
+See `docs/FEATURES.md` for implementation details and `docs/API.md` for endpoint contracts.
+
 1. Waiting request ("Naghihintay ako rito")
 2. Arrival board per stop
 3. Announcements
 4. Share my trip
 5. QR code per jeepney
-
-## New features to build (Tier 2)
 6. Driver rating and feedback
 7. Crowd report
 8. Trip planner
 9. Fare info and calculator
 10. Data saver / low-bandwidth mode
-
-## New features to build (Tier 3)
 11. Daily reminders
 12. Driver daily summary
 13. Demand and coverage analytics
 14. Lost and found
+
+Migrations added: `0002_waiting_requests.sql`, `0003_announcements.sql`, `0004_share_links.sql`,
+`0005_ratings_crowd.sql`, `0006_fare_lostfound.sql`, `0007_reminders.sql`.
