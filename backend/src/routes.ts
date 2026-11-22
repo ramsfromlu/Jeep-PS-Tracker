@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { adminRouter } from './modules/admin/admin.routes';
+import { announcementRouter } from './modules/announcements/announcement.routes';
 import { alertRouter } from './modules/alerts/alert.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { conversationRouter } from './modules/conversations/conversation.routes';
@@ -33,3 +34,4 @@ apiRouter.use('/admin/reports', adminReportRouter);
 apiRouter.use('/sos', sosRouter);
 apiRouter.use('/sos', adminSosRouter);
 apiRouter.use('/admin', adminRouter);
+apiRouter.use('/announcements', announcementRouter);

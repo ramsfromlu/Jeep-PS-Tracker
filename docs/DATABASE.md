@@ -139,6 +139,20 @@ Indexes: `(status, created_at)`, `driver_id`.
 created_at, updated_at`
 Index: `user_id`.
 
+### announcements
+`id PK, title, message TEXT, severity ENUM(info,warning,urgent), route_id FK SET NULL,
+starts_at, ends_at, is_active, created_at, updated_at`
+Indexes: `(is_active, starts_at, ends_at)`, `route_id`.
+
+### announcement_reads
+`id PK, announcement_id FK CASCADE, user_id FK CASCADE, read_at, UNIQUE(announcement_id, user_id)`
+Index: `user_id`.
+
+### waiting_requests
+`id PK, student_id FK CASCADE, route_id FK CASCADE, stop_id FK CASCADE,
+expires_at, cancelled_at NULL, created_at`
+Indexes: `student_id`, `(route_id, stop_id)`, `expires_at`.
+
 ### notifications (in-app mirror)
 `id PK, user_id FK CASCADE, type VARCHAR, title, body, data JSON NULL, read_at NULL, created_at`
 Index: `(user_id, created_at)`.

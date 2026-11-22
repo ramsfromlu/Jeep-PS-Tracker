@@ -132,6 +132,25 @@ Sending emits `message:new` to `conversation:<id>` and each participant's `user:
 | PATCH | `/admin/drivers/:id` | admin | `{jeepneyId?,isApproved?,status?}` |
 | GET | `/admin/users?role=` | admin | |
 
+## Waiting requests
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| POST | `/waiting` | student | `{routeId, stopId}`; one active request per student, 15-minute expiry |
+| DELETE | `/waiting/:id` | student | cancel own request |
+| GET | `/waiting/counts?routeId=` | auth | waiting counts per stop |
+
+## Announcements
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| GET | `/announcements` | auth | active announcements for the current user |
+| GET | `/announcements/all` | admin | all announcements |
+| POST | `/announcements` | admin | `{title, message, severity?, routeId?, startsAt?, endsAt?}` |
+| PATCH | `/announcements/:id` | admin | partial update |
+| DELETE | `/announcements/:id` | admin | remove |
+| POST | `/announcements/:id/read` | auth | mark as read |
+
 ## WebSocket
 
 Connect with `auth: { token: accessToken }` (or `Authorization` header). Handshake errors:

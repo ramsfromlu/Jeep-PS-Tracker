@@ -472,6 +472,44 @@ export const notifications = mysqlTable(
   (table) => [index('notifications_user_time_idx').on(table.userId, table.createdAt)],
 );
 
+export const announcements = mysqlTable(
+  'announcements',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    title: varchar('title', { length: 160 }).notNull(),
+    message: text('message').notNull(),
+    severity: mysqlEnum('severity', ['info', 'warning', 'urgent']).notNull().default('info'),
+    routeId: varchar('route_id', { length: 36 }).references(() => routes.id, { onDelete: 'set null' }),
+    startsAt: datetime('starts_at', { fsp: 3 }).notNull(),
+    endsAt: datetime('ends_at', { fsp: 3 }).notNull(),
+    isActive: boolean('is_active').notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index('announcements_active_idx').on(table.isActive, table.startsAt, table.endsAt),
+    index('announcements_route_idx').on(table.routeId),
+  ],
+);
+
+export const announcementReads = mysqlTable(
+  'announcement_reads',
+  {
+    id: varchar('id', { length: 36 }).primaryKey(),
+    announcementId: varchar('announcement_id', { length: 36 })
+      .notNull()
+      .references(() => announcements.id, { onDelete: 'cascade' }),
+    userId: varchar('user_id', { length: 36 })
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    readAt: datetime('read_at', { fsp: 3 }).notNull(),
+  },
+  (table) => [
+    index('announcement_reads_user_idx').on(table.userId),
+    uniqueIndex('announcement_reads_unique').on(table.announcementId, table.userId),
+  ],
+);
+
 export const waitingRequests = mysqlTable(
   'waiting_requests',
   {

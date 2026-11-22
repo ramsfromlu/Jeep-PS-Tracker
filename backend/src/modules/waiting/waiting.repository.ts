@@ -1,6 +1,6 @@
 import { and, count, eq, gt, isNull, sql } from 'drizzle-orm';
 import { db } from '../../db/client';
-import { routes, stops, users, waitingRequests } from '../../db/schema';
+import { routes, stops, waitingRequests } from '../../db/schema';
 
 export async function createWaitingRequest(values: {
   id: string;

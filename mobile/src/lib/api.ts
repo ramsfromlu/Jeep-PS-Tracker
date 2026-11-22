@@ -384,6 +384,36 @@ export const api = {
     raise: (input: { lat?: number; lng?: number; message?: string }) =>
       request<SosAlert>('/sos', { method: 'POST', body: input }),
   },
+  waiting: {
+    create: (input: { routeId: string; stopId: string }) =>
+      request<{ id: string; routeId: string; stopId: string; expiresAt: string; createdAt: string }>(
+        '/waiting',
+        { method: 'POST', body: input },
+      ),
+    cancel: (id: string) => request<void>(`/waiting/${id}`, { method: 'DELETE' }),
+    counts: (routeId?: string) =>
+      request<Array<{ stopId: string; stopName: string; count: number }>>(
+        `/waiting/counts${routeId ? `?routeId=${routeId}` : ''}`,
+      ),
+  },
+  announcements: {
+    list: () =>
+      request<
+        Array<{
+          id: string;
+          title: string;
+          message: string;
+          severity: 'info' | 'warning' | 'urgent';
+          routeId: string | null;
+          routeName: string | null;
+          startsAt: string;
+          endsAt: string;
+          isRead: boolean;
+          createdAt: string;
+        }>
+      >('/announcements'),
+    markRead: (id: string) => request<void>(`/announcements/${id}/read`, { method: 'POST' }),
+  },
 } satisfies Record<string, unknown>;
 
 export type Api = typeof api;

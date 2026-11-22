@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { conflict, notFound, unprocessable } from '../../lib/errors';
+import { conflict, notFound } from '../../lib/errors';
 import { haversineMeters } from '../../lib/geo';
 import { logger } from '../../lib/logger';
 import { findStop } from '../stops/stop.repository';
