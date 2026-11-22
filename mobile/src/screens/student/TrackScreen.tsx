@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -58,6 +59,7 @@ export function TrackScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [online, setOnline] = useState(true);
   const [offline, setOffline] = useState(false);
   const [chatBusy, setChatBusy] = useState(false);
 
@@ -88,6 +90,13 @@ export function TrackScreen() {
     setJeepney(found);
     setOffline(!found);
   }, [params.jeepneyId, params.routeId, stopId, jeepney?.routeId, route?.id]);
+
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener((state) => {
+      setOnline(Boolean(state.isConnected));
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -288,6 +297,23 @@ export function TrackScreen() {
         }
       >
         {error ? <ErrorBanner message={error} onRetry={() => void refresh()} /> : null}
+        {!online ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.sm,
+              backgroundColor: colors.warningSoft,
+              borderRadius: radii.md,
+              padding: spacing.md,
+            }}
+          >
+            <Ionicons name="cloud-offline-outline" size={18} color={colors.warning} />
+            <AppText variant="caption" color={colors.warning} style={{ flex: 1 }}>
+              {t('duty.offlineBanner')}
+            </AppText>
+          </View>
+        ) : null}
 
         {jeepney ? (
           <>
