@@ -469,7 +469,7 @@ export function EmptyState({
 }) {
   const { colors } = useTheme();
   return (
-    <View style={{ alignItems: 'center', paddingVertical: spacing.xxl, gap: spacing.sm }}>
+    <View style={{ alignItems: 'center', paddingVertical: spacing.xxl, paddingHorizontal: spacing.lg, gap: spacing.sm }}>
       <View
         style={{
           width: 64,
@@ -487,9 +487,9 @@ export function EmptyState({
       </AppText>
       {body ? (
         <AppText
-          variant="caption"
+          variant="body"
           color={colors.textMuted}
-          style={{ textAlign: 'center', maxWidth: 320, lineHeight: 19 }}
+          style={{ textAlign: 'center', maxWidth: 340, lineHeight: 22 }}
         >
           {body}
         </AppText>
