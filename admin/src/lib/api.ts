@@ -1,4 +1,4 @@
-import type { AuthResponse } from '../types';
+import type { AdminOverview, AdminOverviewPeriod, AuthResponse } from '../types';
 
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1';
 export const API_BASE_URL = API_BASE;
@@ -152,6 +152,11 @@ export async function login(email: string, password: string): Promise<AuthRespon
   }
   authStore.save(session);
   return session;
+}
+
+/** Read-only aggregates for the reference-style dashboard cards. */
+export async function getAdminOverview(period: AdminOverviewPeriod): Promise<AdminOverview> {
+  return api<AdminOverview>(`/admin/analytics/overview?period=${period}`);
 }
 
 export async function logout(): Promise<void> {

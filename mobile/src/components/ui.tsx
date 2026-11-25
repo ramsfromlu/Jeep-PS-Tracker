@@ -17,8 +17,10 @@ import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { useTheme } from '../theme/ThemeProvider';
-import { fontSizes, radii, spacing } from '../theme/theme';
+import { cardShadow, fontSizes, mobileTokens, radii, spacing } from '../theme/theme';
 import { useI18n } from '../i18n';
+import { statusKey, statusTone } from '../lib/format';
+import { contrastText } from '../theme/theme';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'label' | 'caption' | 'tiny';
@@ -117,9 +119,11 @@ export function Button({
   const textColor =
     variant === 'primary'
       ? colors.primaryText
-      : variant === 'danger' || variant === 'success'
-        ? '#ffffff'
-        : variant === 'secondary'
+      : variant === 'danger'
+        ? colors.dangerText
+        : variant === 'success'
+          ? colors.successText
+          : variant === 'secondary'
           ? colors.text
           : colors.primary;
   const paddingVertical = size === 'sm' ? 9 : size === 'lg' ? 16 : 13;
@@ -184,9 +188,9 @@ export function IconButton({
       onPress={onPress}
       style={({ pressed }) => [
         {
-          width: 40,
-          height: 40,
-          borderRadius: 20,
+          width: mobileTokens.minTouchTarget,
+          height: mobileTokens.minTouchTarget,
+          borderRadius: radii.md,
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: pressed ? colors.surfaceAlt : 'transparent',
@@ -230,7 +234,10 @@ export function ScrollScreen({
   return (
     <ScrollView
       refreshControl={refreshControl}
-      contentContainerStyle={[{ padding: spacing.lg, paddingBottom: 48, gap: spacing.md }, contentStyle]}
+      contentContainerStyle={[
+        { padding: spacing.lg, paddingBottom: mobileTokens.minTouchTarget, gap: spacing.md },
+        contentStyle,
+      ]}
       keyboardShouldPersistTaps={keyboardShouldPersistTaps ?? 'handled'}
       showsVerticalScrollIndicator={false}
     >
@@ -259,6 +266,7 @@ export function Card({
           borderColor: colors.border,
           padding: spacing.lg,
           gap: spacing.sm,
+          ...cardShadow(colors.shadow),
         },
         style,
       ]}
@@ -339,7 +347,7 @@ export function Input({
   );
 }
 
-export type Tone = 'teal' | 'green' | 'amber' | 'red' | 'slate' | 'blue';
+export type Tone = 'teal' | 'green' | 'amber' | 'red' | 'slate' | 'blue' | 'orange';
 
 export function Badge({
   label,
@@ -358,6 +366,7 @@ export function Badge({
     red: { bg: colors.dangerSoft, fg: colors.danger },
     slate: { bg: colors.surfaceMuted, fg: colors.textMuted },
     blue: { bg: colors.infoSoft, fg: colors.info },
+    orange: { bg: colors.orangeSoft, fg: colors.orange },
   };
   const palette = tones[tone];
   return (
@@ -622,17 +631,18 @@ export function Stepper({
   suffix?: string;
 }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Decrease"
+        accessibilityLabel={t('common.decrease')}
         onPress={() => onChange(Math.max(min, value - 1))}
         disabled={value <= min}
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
+          width: mobileTokens.minTouchTarget,
+          height: mobileTokens.minTouchTarget,
+          borderRadius: radii.md,
           backgroundColor: colors.surfaceAlt,
           alignItems: 'center',
           justifyContent: 'center',
@@ -651,13 +661,13 @@ export function Stepper({
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Increase"
+        accessibilityLabel={t('common.increase')}
         onPress={() => onChange(Math.min(max, value + 1))}
         disabled={value >= max}
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
+          width: mobileTokens.minTouchTarget,
+          height: mobileTokens.minTouchTarget,
+          borderRadius: radii.md,
           backgroundColor: colors.surfaceAlt,
           alignItems: 'center',
           justifyContent: 'center',
@@ -789,6 +799,123 @@ export function OptionList({
         );
       })}
     </View>
+  );
+}
+
+/** Status always carries a text label; color is only a secondary cue. */
+export function StatusPill({ status, icon }: { status: string; icon?: IconName }) {
+  const { t } = useI18n();
+  return <Badge label={t(statusKey(status))} tone={statusTone(status)} icon={icon} />;
+}
+
+export function StatTile({
+  label,
+  value,
+  hint,
+  tone = 'teal',
+  big = false,
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  tone?: Tone;
+  big?: boolean;
+}) {
+  const { colors } = useTheme();
+  const accents: Record<Tone, string> = {
+    teal: colors.primary,
+    green: colors.success,
+    amber: colors.warning,
+    red: colors.danger,
+    slate: colors.textMuted,
+    blue: colors.info,
+    orange: colors.orange,
+  };
+  return (
+    <View
+      style={{
+        flex: 1,
+        minWidth: 120,
+        gap: spacing.xs,
+        padding: spacing.md,
+        borderRadius: radii.md,
+        backgroundColor: colors.surfaceAlt,
+        borderLeftWidth: 3,
+        borderLeftColor: accents[tone],
+      }}
+    >
+      <AppText variant="tiny" color={colors.textMuted}>{label}</AppText>
+      <AppText variant={big ? 'title' : 'heading'} weight="800">{value}</AppText>
+      {hint ? (
+        <AppText variant="tiny" color={colors.textFaint}>{hint}</AppText>
+      ) : null}
+    </View>
+  );
+}
+
+export function Skeleton({
+  width = '100%',
+  height = 12,
+  circle = false,
+}: {
+  width?: number | `${number}%`;
+  height?: number;
+  circle?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View
+      style={{
+        width,
+        height,
+        borderRadius: circle ? radii.pill : radii.sm,
+        backgroundColor: colors.surfaceMuted,
+      }}
+    />
+  );
+}
+
+/** Route color comes from the API; text color is computed so contrast holds in both themes. */
+export function RouteChip({
+  code,
+  color,
+  selected = false,
+  onPress,
+}: {
+  code: string;
+  color: string | null;
+  selected?: boolean;
+  onPress?: () => void;
+}) {
+  const { colors } = useTheme();
+  const background = color ?? colors.accent;
+  const foreground = contrastText(background);
+  const content = (
+    <View
+      style={{
+        paddingHorizontal: spacing.sm,
+        paddingVertical: spacing.xs,
+        borderRadius: radii.sm,
+        backgroundColor: background,
+        borderWidth: selected ? 2 : 0,
+        borderColor: foreground,
+      }}
+    >
+      <AppText variant="tiny" weight="700" color={foreground} numberOfLines={1}>{code}</AppText>
+    </View>
+  );
+  if (!onPress) return content;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={code}
+      onPress={onPress}
+      hitSlop={spacing.xs}
+      style={{ opacity: selected ? 1 : 0.86 }}
+    >
+      {content}
+    </Pressable>
   );
 }
 

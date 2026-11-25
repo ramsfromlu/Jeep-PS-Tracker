@@ -19,7 +19,12 @@ test('formatEta rounds to whole minutes', () => {
 
 test('status helpers map known states', () => {
   assert.equal(statusKey('on_route'), 'status.onRoute');
+  assert.equal(statusTone('on_route'), 'green');
+  assert.equal(statusTone('completed'), 'green');
+  assert.equal(statusTone('active'), 'orange');
+  assert.equal(statusTone('on_break'), 'amber');
   assert.equal(statusTone('full'), 'red');
+  assert.equal(statusTone('offline'), 'slate');
 });
 
 test('greetingKey returns one of the supported keys', () => {

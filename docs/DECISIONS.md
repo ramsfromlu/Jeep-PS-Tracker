@@ -130,6 +130,14 @@ therefore ranks by **active waiting requests** first and attributes route trips 
 as a boarding count. Ratings are thumbs up/down, not stars; the panel shows an up-vote percentage
 and total, or a clean empty state when no ratings exist.
 
+## D022 - Hand-written SVG/CSS charts instead of a chart library
+The reference-style dashboard needs arcs, stacked bars and a sparkline, but adding a general chart
+library would ship a large dependency for three small visuals. These are implemented as local
+React components in `admin/src/components/charts.tsx` using SVG paths and CSS flex heights only.
+They take real aggregate values from the D021 overview endpoint (or live counts), carry an
+`aria-label` plus a text summary for screen readers, and use theme CSS variables rather than
+hardcoded colors. No new package is added to either workspace.
+
 ## Stop deletion
 - Stops use soft delete via nullable \deleted_at\ on \stops\; all read queries filter \deleted_at IS NULL\.
 - Safe delete is exposed as \DELETE /api/v1/admin/stops/:stopId\ and is blocked when the stop is referenced by any route (409 with route ids/names).

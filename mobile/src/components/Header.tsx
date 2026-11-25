@@ -1,7 +1,7 @@
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
-import { radii, spacing } from '../theme/theme';
+import { contrastText, radii, spacing } from '../theme/theme';
 import { AppText, IconButton } from './ui';
 import type { ReactNode } from 'react';
 
@@ -88,7 +88,7 @@ export function BellButton({ onPress, count = 0 }: { onPress: () => void; count?
             justifyContent: 'center',
           }}
         >
-          <AppText variant="tiny" color="#fff" style={{ fontSize: 9, lineHeight: 12 }}>
+          <AppText variant="tiny" color={colors.dangerText} style={{ fontSize: 9, lineHeight: 12 }}>
             {count > 9 ? '9+' : count}
           </AppText>
         </View>
@@ -99,16 +99,17 @@ export function BellButton({ onPress, count = 0 }: { onPress: () => void; count?
 
 export function RoutePill({ code, color }: { code: string; color?: string | null }) {
   const { colors } = useTheme();
+  const background = color ?? colors.primary;
   return (
     <View
       style={{
         paddingHorizontal: 8,
         paddingVertical: 2,
         borderRadius: radii.sm,
-        backgroundColor: color ?? colors.primary,
+        backgroundColor: background,
       }}
     >
-      <AppText variant="tiny" color="#ffffff" weight="800">
+      <AppText variant="tiny" color={contrastText(background)} weight="800">
         {code}
       </AppText>
     </View>

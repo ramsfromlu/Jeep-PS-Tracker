@@ -95,22 +95,27 @@ export function statusKey(status: DriverStatus | TripStatus | ReportStatus | str
       return 'status.unknown';
   }
 }
-export type StatusTone = 'green' | 'amber' | 'red' | 'slate' | 'blue';
+export type StatusTone = 'green' | 'amber' | 'red' | 'slate' | 'blue' | 'orange';
 
+/**
+ * Fixed status semantics shared by both apps: On Route/Completed green,
+ * Full red, On Break amber, Offline gray, In Progress orange. Every status
+ * is also rendered as text or an icon, never by color alone.
+ */
 export function statusTone(status: DriverStatus | TripStatus | ReportStatus | string): StatusTone {
   switch (status) {
     case 'on_route':
-    case 'active':
+    case 'completed':
+    case 'resolved':
       return 'green';
+    case 'active':
+    case 'reviewing':
+      return 'orange';
     case 'full':
     case 'open':
       return 'red';
     case 'on_break':
-    case 'reviewing':
       return 'amber';
-    case 'completed':
-    case 'resolved':
-      return 'blue';
     default:
       return 'slate';
   }

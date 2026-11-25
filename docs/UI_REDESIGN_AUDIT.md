@@ -158,7 +158,20 @@ all of the above from existing tables (no new table, no migration, no writes). S
 - Only `ConversationScreen` uses `FlatList`; no `React.memo` item components and no `getItemLayout`.
   Marker updates are not isolated from detail rendering.
 - Offline handling uses `NetInfo` + `ErrorBanner` per screen; last-known data is retained in some
-  screens but not consistently labelled as stale.
+  screens but not consistently labelled as stale. `ArrivalBoardScreen` still polls every 15 s with
+  no data-saver branch, unlike Home and Track (25 s → 60 s with data saver).
+- `theme/tokens.ts` is dead code (no imports). `Palette.shadow`, `Palette.accent`,
+  `fontSizes.lg` and `radii.xs` are declared but unused; no React Native shadow/elevation style
+  exists anywhere. The map's dark CSS filter duplicates `darkPalette.mapFilter` instead of reading it.
+- `i18n/translations.ts` has full EN/FIL parity (494 keys each, no missing keys), but several UI
+  strings bypass it: QR scanner copy, `format.ts` relative-time/units, accessibility labels
+  ("Back", "Notifications", "Decrease", "Increase"), login/register placeholders and the
+  notification fallback counterpart label "Chat".
+- The same inline route-chip pattern is duplicated in Home, TripPlanner, FareCalculator, Reminders,
+  LostFound and Favorites; several use hardcoded white text on arbitrary route colors, risking
+  contrast failure. A shared chip component with computed on-color is needed.
+- Test coverage is limited to config helpers and formatters; no component, navigation, theme or
+  map-bridge tests exist.
 
 ### What must change
 - Align the palette with the reference navy/blue while keeping light default and dark variant.

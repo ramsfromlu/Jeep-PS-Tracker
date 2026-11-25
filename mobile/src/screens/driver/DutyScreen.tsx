@@ -300,8 +300,8 @@ export function DutyScreen() {
             backgroundColor: colors.success,
           }}
         >
-          <Ionicons name="radio" size={18} color="#ffffff" />
-          <AppText variant="label" color="#ffffff" weight="700" style={{ flex: 1 }}>
+          <Ionicons name="radio" size={18} color={colors.successText} />
+          <AppText variant="label" color={colors.successText} weight="700" style={{ flex: 1 }}>
             {t('duty.gpsActive')} · {jeepney.plateNo}
           </AppText>
           <Badge label={t(statusKey(driver.status))} tone="green" />

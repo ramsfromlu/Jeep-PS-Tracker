@@ -8,7 +8,7 @@ import { errorKey } from '../../lib/errors';
 import type { Route } from '../../types/api';
 import { useI18n } from '../../i18n';
 import { useTheme } from '../../theme/ThemeProvider';
-import { radii, spacing } from '../../theme/theme';
+import { contrastText, radii, spacing } from '../../theme/theme';
 import {
   AppText,
   Button,
@@ -138,7 +138,7 @@ export function FareCalculatorScreen() {
                     onPress={() => setRouteId(item.id)}
                     variant="caption"
                     weight="800"
-                    color={selected ? '#ffffff' : colors.text}
+                    color={selected ? contrastText(item.color) : colors.text}
                     style={{
                       paddingHorizontal: 12,
                       paddingVertical: 8,

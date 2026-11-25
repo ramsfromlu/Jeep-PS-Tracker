@@ -13,7 +13,7 @@ import type { Announcement, FavoriteItem, LiveJeepney, Route, RouteLive } from '
 import { useAuth } from '../../context/AuthContext';
 import { useI18n } from '../../i18n';
 import { useTheme } from '../../theme/ThemeProvider';
-import { radii, spacing } from '../../theme/theme';
+import { contrastText, radii, spacing } from '../../theme/theme';
 import {
   AppText,
   Badge,
@@ -526,14 +526,14 @@ export function HomeScreen() {
                   <AppText
                     variant="caption"
                     weight="800"
-                    color={selected ? '#ffffff' : colors.text}
+                    color={selected ? contrastText(item.color) : colors.text}
                   >
                     {item.code}
                   </AppText>
                   <AppText
                     variant="tiny"
                     numberOfLines={1}
-                    color={selected ? '#ffffff' : colors.textMuted}
+                    color={selected ? contrastText(item.color) : colors.textMuted}
                     style={{ maxWidth: 120 }}
                   >
                     {item.name}

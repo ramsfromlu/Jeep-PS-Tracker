@@ -119,6 +119,12 @@ const paths: Record<string, ReactNode> = {
   ),
   check: <path d="m4 12 5 5L20 6" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
+  empty: (
+    <>
+      <path d="M3 13h5l2 3h4l2-3h5" />
+      <path d="M5 5h14l2 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5l2-8Z" />
+    </>
+  ),
 };
 
 export function Icon({

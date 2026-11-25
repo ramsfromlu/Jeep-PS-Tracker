@@ -276,3 +276,48 @@ export interface DemandAnalytics {
   crowd: { low: number; medium: number; high: number };
   openLostFound: number;
 }
+
+/** Period accepted by the read-only dashboard overview endpoint. */
+export type AdminOverviewPeriod = 'today' | 'week' | 'month' | 'year';
+
+export interface OverviewRouteRef {
+  routeId: string;
+  routeCode: string | null;
+  routeName: string | null;
+}
+
+export interface OverviewActivity {
+  id: string;
+  type: 'trip' | 'sos' | 'report';
+  at: string;
+  status: string;
+  title: string;
+  detail: string;
+  routeCode: string | null;
+}
+
+/** Shape of GET /admin/analytics/overview (inside the success envelope). */
+export interface AdminOverview {
+  period: AdminOverviewPeriod;
+  range: { from: string; to: string };
+  duty: {
+    totalHours: number;
+    byStatus: { status: DriverStatus; drivers: number; hours: number }[];
+    byRoute: (OverviewRouteRef & { hours: number; trips: number })[];
+  };
+  trips: {
+    total: number;
+    byHour: { hour: number; trips: number }[];
+    byDay: (OverviewRouteRef & { day: string; total: number })[];
+    byRoute: (OverviewRouteRef & { count: number })[];
+  };
+  topStops: {
+    stopId: string;
+    stopName: string;
+    waiting: number;
+    routeTrips: number;
+    routes: string[];
+  }[];
+  ratings: { up: number; down: number; total: number; score: number | null };
+  activity: OverviewActivity[];
+}
