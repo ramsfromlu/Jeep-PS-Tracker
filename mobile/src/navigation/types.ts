@@ -1,10 +1,10 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type StudentTabParamList = {
-  Home: { routeId?: string } | undefined;
+  Map: { routeId?: string } | undefined;
+  Routes: undefined;
+  Messages: undefined;
   Favorites: undefined;
-  Chats: undefined;
-  Alerts: undefined;
   Profile: undefined;
 };
 
@@ -38,6 +38,7 @@ export type RootStackParamList = {
   Report: { driverId?: string; jeepneyId?: string; driverName?: string; plateNo?: string };
   ShareTrip: { jeepneyId?: string; routeId?: string } | undefined;
   Notifications: undefined;
+  Alerts: undefined;
 };
 
 

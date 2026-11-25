@@ -277,6 +277,9 @@ export function ConversationScreen() {
             ref={listRef}
             data={messages}
             keyExtractor={(item) => item.id}
+            removeClippedSubviews
+            initialNumToRender={12}
+            windowSize={9}
             contentContainerStyle={{ padding: spacing.lg, gap: 6, paddingBottom: spacing.lg }}
             onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
             ListHeaderComponent={
@@ -450,7 +453,7 @@ export function ConversationScreen() {
               label={t('chats.send')}
               onPress={() => void send()}
               color={colors.primaryText}
-              style={{ backgroundColor: colors.primary, width: 44, height: 44, borderRadius: 22 }}
+              style={{ backgroundColor: colors.primary, borderRadius: radii.md }}
             />
           </View>
         </View>

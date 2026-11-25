@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import type { LiveJeepney } from '../types/api';
@@ -8,7 +9,7 @@ import { useI18n } from '../i18n';
 import { AppText, Badge, Card } from './ui';
 import { RoutePill } from './Header';
 
-export function JeepneyCard({
+export const JeepneyCard = memo(function JeepneyCard({
   jeepney,
   onPress,
   showEta = false,
@@ -111,6 +112,6 @@ export function JeepneyCard({
       ) : null}
     </Card>
   );
-}
+});
 
 

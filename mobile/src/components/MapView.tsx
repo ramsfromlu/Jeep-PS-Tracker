@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { useTheme } from '../theme/ThemeProvider';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 export interface MapMarker {
   id: string;
@@ -54,6 +55,7 @@ const MAP_HTML = `<!DOCTYPE html>
   .map-dark .leaflet-tile-pane { filter: invert(0.92) hue-rotate(180deg) brightness(0.92) contrast(0.88); }
   .map-dark .leaflet-control-attribution { background: rgba(12,24,39,0.7); color: #9bacc0; }
   .leaflet-bottom.leaflet-right { bottom: 10px; right: 4px; }
+  @media (prefers-reduced-motion: reduce) { .sos .body { animation: none; } }
 </style>
 </head>
 <body>
@@ -77,6 +79,7 @@ const MAP_HTML = `<!DOCTYPE html>
   var routeLine = null;
   var frame = null;
   var fitted = false;
+  var motion = true;
   var currentCenter = [${DEFAULT_CENTER.lat}, ${DEFAULT_CENTER.lng}];
   var currentZoom = ${DEFAULT_ZOOM};
 
@@ -127,6 +130,7 @@ const MAP_HTML = `<!DOCTYPE html>
   function move(entry, lat, lng) {
     var current = entry.marker.getLatLng();
     if (Math.abs(current.lat - lat) < 0.0000005 && Math.abs(current.lng - lng) < 0.0000005) return;
+    if (!motion) { entry.marker.setLatLng([lat, lng]); return; }
     entry.anim = { fromLat: current.lat, fromLng: current.lng, toLat: lat, toLng: lng, started: Date.now() };
     if (!frame) frame = requestAnimationFrame(animate);
   }
@@ -165,11 +169,11 @@ const MAP_HTML = `<!DOCTYPE html>
     }
     if (points.length === 0) return;
     if (points.length === 1) {
-      map.setView([points[0].lat, points[0].lng], Math.max(map.getZoom(), 15), { animate: true });
+      map.setView([points[0].lat, points[0].lng], Math.max(map.getZoom(), 15), { animate: motion });
       return;
     }
     var bounds = L.latLngBounds(points);
-    map.fitBounds(bounds.pad(0.22), { maxZoom: 16, animate: true });
+    map.fitBounds(bounds.pad(0.22), { maxZoom: 16, animate: motion });
   }
 
   window.jeepUpdate = function (json) {
@@ -198,13 +202,15 @@ const MAP_HTML = `<!DOCTYPE html>
   window.jeepFit = function () { fitted = true; fit(); };
 
   window.jeepCenter = function (lat, lng, zoom) {
-    map.setView([lat, lng], zoom || map.getZoom(), { animate: true });
+    map.setView([lat, lng], zoom || map.getZoom(), { animate: motion });
   };
 
   window.jeepTheme = function (dark) {
     document.body.classList.toggle('map-dark', Boolean(dark));
     document.getElementById('map').classList.toggle('map-dark', Boolean(dark));
   };
+
+  window.jeepMotion = function (enabled) { motion = Boolean(enabled); };
 
   map.on('moveend', function () {
     var center = map.getCenter();
@@ -230,6 +236,7 @@ export function MapView({
   style,
 }: MapViewProps) {
   const { scheme } = useTheme();
+  const reducedMotion = useReducedMotion();
   const webViewRef = useRef<WebView<Record<string, unknown>>>(null);
   const [ready, setReady] = useState(false);
   const markerPressRef = useRef(onMarkerPress);
@@ -253,6 +260,11 @@ export function MapView({
     if (!ready) return;
     inject(`window.jeepTheme(${scheme === 'dark' ? 'true' : 'false'})`);
   }, [ready, scheme, inject]);
+
+  useEffect(() => {
+    if (!ready) return;
+    inject(`window.jeepMotion(${reducedMotion ? 'false' : 'true'})`);
+  }, [ready, reducedMotion, inject]);
 
   useEffect(() => {
     if (!ready || !fitKey) return;

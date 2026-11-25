@@ -73,6 +73,7 @@ export const storageKeys = {
   pushToken: 'jeep.push.token',
   pushPrompted: 'jeep.push.prompted',
   dataSaver: 'jeep.settings.dataSaver',
+  mapIntroSeen: 'jeep.settings.mapIntroSeen',
 } as const;
 
 

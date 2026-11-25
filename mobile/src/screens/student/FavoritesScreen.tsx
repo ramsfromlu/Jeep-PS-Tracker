@@ -95,7 +95,7 @@ export function FavoritesScreen() {
               title={t('favorites.empty')}
               body={t('favorites.emptyBody')}
               actionLabel={t('common.openMap')}
-              onAction={() => navigation.navigate('StudentTabs', { screen: 'Home' })}
+              onAction={() => navigation.navigate('StudentTabs', { screen: 'Map' })}
             />
           ) : null}
 
@@ -142,7 +142,7 @@ export function FavoritesScreen() {
                             icon="map-outline"
                             onPress={() =>
                               navigation.navigate('StudentTabs', {
-                                screen: 'Home',
+                                screen: 'Map',
                                 params: { routeId: item.route?.id },
                               })
                             }

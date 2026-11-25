@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { FlatList, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -23,6 +23,7 @@ import {
 } from '../../components/ui';
 import { ScreenHeader } from '../../components/Header';
 import { JeepneyCard } from '../../components/JeepneyCard';
+import { RouteStopTimeline } from '../../components/RouteStopTimeline';
 import type { RootStackParamList } from '../../navigation/types';
 
 interface FareEstimate {
@@ -70,7 +71,7 @@ function StopChips({
   );
 }
 
-export function TripPlannerScreen() {
+export function TripPlannerScreen({ isTab = false }: { isTab?: boolean } = {}) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -163,7 +164,7 @@ export function TripPlannerScreen() {
   if (loading) {
     return (
       <Screen>
-        <ScreenHeader title={t('tripPlanner.title')} onBack={() => navigation.goBack()} />
+        <ScreenHeader title={t('tripPlanner.title')} onBack={isTab ? undefined : () => navigation.goBack()} />
         <Spinner label={t('common.loading')} />
       </Screen>
     );
@@ -173,8 +174,8 @@ export function TripPlannerScreen() {
     <Screen>
       <ScreenHeader
         title={t('tripPlanner.title')}
-        subtitle={t('tripPlanner.subtitle')}
-        onBack={() => navigation.goBack()}
+        subtitle={isTab ? t('routes.timelineBody') : t('tripPlanner.subtitle')}
+        onBack={isTab ? undefined : () => navigation.goBack()}
       />
       <ScrollScreen>
         {error ? <ErrorBanner message={error} /> : null}
@@ -233,6 +234,16 @@ export function TripPlannerScreen() {
                   />
                 </Card>
 
+                <RouteStopTimeline
+                  stops={route.stops}
+                  fromStopId={fromStopId}
+                  toStopId={toStopId}
+                  routeColor={route.color}
+                  onSelectStop={(id) => {
+                    if (id !== fromStopId) setToStopId(id);
+                  }}
+                />
+
                 {result ? (
                   <Card style={{ gap: spacing.sm }}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -280,20 +291,28 @@ export function TripPlannerScreen() {
                     {result.jeepneys.length === 0 ? (
                       <EmptyState icon="bus-outline" title={t('tripPlanner.noLiveBody')} />
                     ) : (
-                      result.jeepneys.map((jeepney) => (
-                        <JeepneyCard
-                          key={jeepney.jeepneyId}
-                          jeepney={jeepney}
-                          showEta
-                          etaStopName={result.toName}
-                          onPress={() =>
-                            navigation.navigate('Track', {
-                              jeepneyId: jeepney.jeepneyId,
-                              routeId: jeepney.routeId ?? undefined,
-                            })
-                          }
-                        />
-                      ))
+                      <FlatList
+                        data={result.jeepneys}
+                        keyExtractor={(item) => item.jeepneyId}
+                        scrollEnabled={false}
+                        removeClippedSubviews
+                        initialNumToRender={5}
+                        windowSize={7}
+                        contentContainerStyle={{ gap: spacing.sm }}
+                        renderItem={({ item: jeepney }) => (
+                          <JeepneyCard
+                            jeepney={jeepney}
+                            showEta
+                            etaStopName={result.toName}
+                            onPress={() =>
+                              navigation.navigate('Track', {
+                                jeepneyId: jeepney.jeepneyId,
+                                routeId: jeepney.routeId ?? undefined,
+                              })
+                            }
+                          />
+                        )}
+                      />
                     )}
                   </>
                 ) : null}

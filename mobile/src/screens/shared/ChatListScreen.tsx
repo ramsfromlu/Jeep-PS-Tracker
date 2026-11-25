@@ -1,6 +1,7 @@
-import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, View } from 'react-native';
+import { memo, useCallback, useMemo, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import NetInfo from '@react-native-community/netinfo';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { api } from '../../lib/api';
@@ -16,13 +17,90 @@ import {
   Avatar,
   EmptyState,
   ErrorBanner,
+  Input,
   Screen,
-  ScrollScreen,
   Spinner,
 } from '../../components/ui';
 import { RoutePill, ScreenHeader } from '../../components/Header';
 import { useSocketEvent } from '../../hooks/useSocketEvent';
 import type { RootStackParamList } from '../../navigation/types';
+
+const ConversationRow = memo(function ConversationRow({
+  conversation,
+  onOpen,
+}: {
+  conversation: Conversation;
+  onOpen: (conversation: Conversation) => void;
+}) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const unread = conversation.unreadCount > 0;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${conversation.counterpart.displayName}. ${
+        unread ? t('chats.unread', { count: conversation.unreadCount }) : ''
+      }`}
+      onPress={() => onOpen(conversation)}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+        padding: spacing.md,
+        borderRadius: radii.lg,
+        backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
+        borderWidth: 1,
+        borderColor: unread ? colors.primary : colors.border,
+      })}
+    >
+      <Avatar name={conversation.counterpart.displayName} />
+      <View style={{ flex: 1, gap: 3 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <AppText variant="body" weight="700" numberOfLines={1} style={{ flex: 1 }}>
+            {conversation.counterpart.displayName}
+          </AppText>
+          {conversation.counterpart.plateNo ? (
+            <RoutePill code={conversation.counterpart.plateNo} color={colors.textMuted} />
+          ) : null}
+          <AppText variant="tiny" color={colors.textFaint}>
+            {relativeTime(conversation.lastMessageAt)}
+          </AppText>
+        </View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+          <AppText
+            variant="caption"
+            color={unread ? colors.text : colors.textMuted}
+            weight={unread ? '700' : '400'}
+            numberOfLines={1}
+            style={{ flex: 1 }}
+          >
+            {conversation.lastMessagePreview ?? t('chats.startHint')}
+          </AppText>
+          {unread ? (
+            <View
+              accessibilityRole="text"
+              style={{
+                minWidth: spacing.xl,
+                height: spacing.xl,
+                borderRadius: radii.pill,
+                paddingHorizontal: spacing.xs,
+                backgroundColor: colors.primary,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <AppText variant="tiny" color={colors.primaryText} weight="800">
+                {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
+              </AppText>
+            </View>
+          ) : (
+            <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
+          )}
+        </View>
+      </View>
+    </Pressable>
+  );
+});
 
 export function ChatListScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -34,6 +112,8 @@ export function ChatListScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [online, setOnline] = useState(true);
+  const [query, setQuery] = useState('');
 
   const load = useCallback(async () => {
     try {
@@ -51,21 +131,23 @@ export function ChatListScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useFocusEffect(
     useCallback(() => {
+      void NetInfo.fetch().then((state) => setOnline(Boolean(state.isConnected)));
+      const unsubscribe = NetInfo.addEventListener((state) => setOnline(Boolean(state.isConnected)));
       void load();
+      return unsubscribe;
     }, [load]),
   );
 
   useSocketEvent(
     'message:new',
     useCallback(
-      (payload) => {
-        const incoming = payload.message;
+      ({ message }) => {
         setConversations((current) => {
-          const index = current.findIndex((item) => item.id === incoming.conversationId);
+          const index = current.findIndex((item) => item.id === message.conversationId);
           if (index === -1) {
             void load();
             return current;
@@ -74,12 +156,10 @@ export function ChatListScreen() {
           if (!existing) return current;
           const updated: Conversation = {
             ...existing,
-            lastMessageAt: incoming.createdAt,
-            lastMessagePreview: incoming.body,
+            lastMessageAt: message.createdAt,
+            lastMessagePreview: message.body,
             unreadCount:
-              incoming.senderId === user?.id
-                ? existing.unreadCount
-                : existing.unreadCount + 1,
+              message.senderId === user?.id ? existing.unreadCount : existing.unreadCount + 1,
           };
           const rest = current.filter((item) => item.id !== existing.id);
           return [updated, ...rest];
@@ -87,6 +167,28 @@ export function ChatListScreen() {
       },
       [user?.id, load],
     ),
+  );
+
+  const filtered = useMemo(() => {
+    const needle = query.trim().toLowerCase();
+    if (!needle) return conversations;
+    return conversations.filter(
+      (item) =>
+        item.counterpart.displayName.toLowerCase().includes(needle) ||
+        (item.lastMessagePreview ?? '').toLowerCase().includes(needle),
+    );
+  }, [conversations, query]);
+
+  const openConversation = useCallback(
+    (conversation: Conversation) => {
+      navigation.navigate('Conversation', {
+        conversationId: conversation.id,
+        counterpartName: conversation.counterpart.displayName,
+        driverId: conversation.driverId,
+        jeepneyId: conversation.jeepneyId ?? undefined,
+      });
+    },
+    [navigation],
   );
 
   async function refresh(): Promise<void> {
@@ -97,99 +199,72 @@ export function ChatListScreen() {
 
   return (
     <Screen>
-      <ScreenHeader title={t('chats.title')} />
+      <ScreenHeader title={t('tabs.messages')} />
       {loading ? (
         <Spinner label={t('common.loading')} />
       ) : (
-        <ScrollScreen
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.id}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />
           }
-        >
-          {error ? <ErrorBanner message={error} onRetry={() => void load()} /> : null}
-
-          {conversations.length === 0 ? (
+          removeClippedSubviews
+          initialNumToRender={10}
+          windowSize={7}
+          contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
+          renderItem={({ item }) => (
+            <ConversationRow conversation={item} onOpen={openConversation} />
+          )}
+          ListHeaderComponent={
+            <View style={{ gap: spacing.sm, paddingBottom: spacing.sm }}>
+              <Input
+                value={query}
+                onChangeText={setQuery}
+                placeholder={t('chats.search')}
+                leftIcon="search-outline"
+                accessibilityLabel={t('chats.search')}
+              />
+              {!online ? (
+                <View
+                  accessibilityRole="alert"
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: spacing.sm,
+                    padding: spacing.md,
+                    borderRadius: radii.md,
+                    backgroundColor: colors.warningSoft,
+                  }}
+                >
+                  <Ionicons name="cloud-offline-outline" size={18} color={colors.warning} />
+                  <AppText variant="caption" color={colors.warning} style={{ flex: 1 }}>
+                    {t('duty.offlineBanner')}
+                  </AppText>
+                </View>
+              ) : null}
+              {error ? <ErrorBanner message={error} onRetry={() => void load()} /> : null}
+            </View>
+          }
+          ListEmptyComponent={
             <EmptyState
               icon="chatbubbles-outline"
-              title={t('chats.empty')}
+              title={
+                query.trim()
+                  ? t('common.noneFound')
+                  : t('chats.empty')
+              }
               body={
-                user?.role === 'driver' ? t('chats.driverEmptyBody') : t('chats.emptyBody')
+                query.trim()
+                  ? undefined
+                  : user?.role === 'driver'
+                    ? t('chats.driverEmptyBody')
+                    : t('chats.emptyBody')
               }
             />
-          ) : (
-            conversations.map((conversation) => (
-              <Pressable
-                key={conversation.id}
-                onPress={() =>
-                  navigation.navigate('Conversation', {
-                    conversationId: conversation.id,
-                    counterpartName: conversation.counterpart.displayName,
-                    driverId: conversation.driverId,
-                    jeepneyId: conversation.jeepneyId ?? undefined,
-                  })
-                }
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: spacing.md,
-                  padding: spacing.md,
-                  borderRadius: radii.lg,
-                  backgroundColor: pressed ? colors.surfaceAlt : colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                })}
-              >
-                <Avatar name={conversation.counterpart.displayName} />
-                <View style={{ flex: 1, gap: 3 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <AppText variant="body" weight="700" numberOfLines={1} style={{ flex: 1 }}>
-                      {conversation.counterpart.displayName}
-                    </AppText>
-                    {conversation.counterpart.plateNo ? (
-                      <RoutePill code={conversation.counterpart.plateNo} color={colors.textMuted} />
-                    ) : null}
-                    <AppText variant="tiny" color={colors.textFaint}>
-                      {relativeTime(conversation.lastMessageAt)}
-                    </AppText>
-                  </View>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <AppText
-                      variant="caption"
-                      color={conversation.unreadCount > 0 ? colors.text : colors.textMuted}
-                      weight={conversation.unreadCount > 0 ? '600' : '400'}
-                      numberOfLines={1}
-                      style={{ flex: 1 }}
-                    >
-                      {conversation.lastMessagePreview ?? t('chats.startHint')}
-                    </AppText>
-                    {conversation.unreadCount > 0 ? (
-                      <View
-                        style={{
-                          minWidth: 20,
-                          height: 20,
-                          borderRadius: 10,
-                          paddingHorizontal: 5,
-                          backgroundColor: colors.primary,
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
-                        <AppText variant="tiny" color={colors.primaryText} weight="800">
-                          {conversation.unreadCount > 99 ? '99+' : conversation.unreadCount}
-                        </AppText>
-                      </View>
-                    ) : (
-                      <Ionicons name="chevron-forward" size={16} color={colors.textFaint} />
-                    )}
-                  </View>
-                </View>
-              </Pressable>
-            ))
-          )}
-        </ScrollScreen>
+          }
+        />
       )}
     </Screen>
   );
 }
-
-

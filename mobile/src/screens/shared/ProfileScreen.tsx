@@ -218,6 +218,15 @@ export function ProfileScreen() {
               { value: 'on', label: t('dataSaver.on') },
             ]}
           />
+          {user.role === 'student' ? (
+            <Button
+              label={t('common.alerts')}
+              variant="secondary"
+              icon="notifications-outline"
+              onPress={() => navigation.navigate('Alerts')}
+              full
+            />
+          ) : null}
           <Button
             label={t('reminders.title')}
             variant="secondary"

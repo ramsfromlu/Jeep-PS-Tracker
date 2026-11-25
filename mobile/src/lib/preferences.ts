@@ -42,3 +42,12 @@ export function useDataSaver(): boolean {
   }, []);
   return value;
 }
+
+/** The map intro is shown once, with a skip action and a clear location rationale. */
+export async function hasSeenMapIntro(): Promise<boolean> {
+  return readJson<boolean>(storageKeys.mapIntroSeen, false);
+}
+
+export async function setMapIntroSeen(): Promise<void> {
+  await writeJson(storageKeys.mapIntroSeen, true);
+}

@@ -21,6 +21,7 @@ import { cardShadow, fontSizes, mobileTokens, radii, spacing } from '../theme/th
 import { useI18n } from '../i18n';
 import { statusKey, statusTone } from '../lib/format';
 import { contrastText } from '../theme/theme';
+import { useReducedMotion } from '../hooks/useReducedMotion';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 type TextVariant = 'display' | 'title' | 'heading' | 'body' | 'label' | 'caption' | 'tiny';
@@ -695,8 +696,14 @@ export function ModalSheet({
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
+  const reducedMotion = useReducedMotion();
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType={reducedMotion ? 'none' : 'slide'}
+      onRequestClose={onClose}
+    >
       <View style={{ flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' }}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t('common.close')} />
         <View

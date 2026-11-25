@@ -16,6 +16,7 @@ import { FareCalculatorScreen } from '../screens/student/FareCalculatorScreen';
 import { LostFoundScreen } from '../screens/shared/LostFoundScreen';
 import { RemindersScreen } from '../screens/shared/RemindersScreen';
 import { AnnouncementsScreen } from '../screens/shared/AnnouncementsScreen';
+import { AlertsScreen } from '../screens/student/AlertsScreen';
 import { ConversationScreen } from '../screens/shared/ConversationScreen';
 import { ReportScreen } from '../screens/shared/ReportScreen';
 import { ShareTripScreen } from '../screens/shared/ShareTripScreen';
@@ -73,6 +74,7 @@ export function RootNavigator() {
             <Stack.Screen name="Report" component={ReportScreen} />
             <Stack.Screen name="ShareTrip" component={ShareTripScreen} />
             <Stack.Screen name="Notifications" component={NotificationsScreen} />
+            <Stack.Screen name="Alerts" component={AlertsScreen} />
           </>
         ) : (
           <>
