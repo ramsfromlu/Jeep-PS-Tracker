@@ -435,6 +435,29 @@ export function HomeScreen() {
     }
     return list;
   }, [selectedRoute, jeepneys, coords, stopId, colors.primary]);
+  const routePoints = useMemo(
+    () => (selectedRoute?.stops ?? []).map((stop) => ({ lat: stop.lat, lng: stop.lng })),
+    [selectedRoute],
+  );
+  const mapStyle = useMemo(
+    () => ({
+      position: 'absolute' as const,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      backgroundColor: colors.surfaceAlt,
+    }),
+    [colors.surfaceAlt],
+  );
+  const onMarkerPress = useCallback((markerId: string) => {
+    if (markerId.startsWith('jeep:')) {
+      setSelectedJeepId(markerId.slice(5));
+    } else if (markerId.startsWith('stop:')) {
+      const next = markerId.slice(5);
+      setStopId((current) => (current === next ? null : next));
+    }
+  }, []);
 
   const nearestList = useMemo(
     () => (stopId ? nearest : nearest.slice(0, 5)),
@@ -700,27 +723,13 @@ export function HomeScreen() {
           <>
             <MapView
               markers={markers}
-              route={(selectedRoute?.stops ?? []).map((stop) => ({ lat: stop.lat, lng: stop.lng }))}
+              route={routePoints}
               routeColor={selectedRoute?.color ?? colors.primary}
               center={coords ?? undefined}
               zoom={14}
               fitKey={`${routeId ?? 'none'}:${stopId ?? 'all'}`}
-              onMarkerPress={(markerId) => {
-                if (markerId.startsWith('jeep:')) {
-                  setSelectedJeepId(markerId.slice(5));
-                } else if (markerId.startsWith('stop:')) {
-                  const next = markerId.slice(5);
-                  setStopId((current) => (current === next ? null : next));
-                }
-              }}
-              style={{
-                position: 'absolute',
-                top: 0,
-                left: 0,
-                right: 0,
-                bottom: 0,
-                backgroundColor: colors.surfaceAlt,
-              }}
+              onMarkerPress={onMarkerPress}
+              style={mapStyle}
             />
 
             <View

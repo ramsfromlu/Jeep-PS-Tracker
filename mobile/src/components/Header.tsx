@@ -1,7 +1,8 @@
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
-import { contrastText, radii, spacing } from '../theme/theme';
+import { contrastText, mobileTokens, radii, spacing } from '../theme/theme';
+import { useI18n } from '../i18n';
 import { AppText, IconButton } from './ui';
 import type { ReactNode } from 'react';
 
@@ -21,6 +22,7 @@ export function ScreenHeader({
   borderless?: boolean;
 }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   return (
     <View
       style={[
@@ -38,7 +40,13 @@ export function ScreenHeader({
       ]}
     >
       {onBack ? (
-        <IconButton icon="chevron-back" onPress={onBack} label="Back" size={24} style={{ marginLeft: -6 }} />
+        <IconButton
+          icon="chevron-back"
+          onPress={onBack}
+          label={t('common.back')}
+          size={24}
+          style={{ marginLeft: -6 }}
+        />
       ) : null}
       <View style={{ flex: 1 }}>
         <AppText variant="heading" numberOfLines={1} weight="800">
@@ -57,16 +65,17 @@ export function ScreenHeader({
 
 export function BellButton({ onPress, count = 0 }: { onPress: () => void; count?: number }) {
   const { colors } = useTheme();
+  const { t } = useI18n();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Notifications"
+      accessibilityLabel={t('common.notifications')}
       onPress={onPress}
       hitSlop={8}
       style={{
-        width: 40,
-        height: 40,
-        borderRadius: 20,
+        width: mobileTokens.minTouchTarget,
+        height: mobileTokens.minTouchTarget,
+        borderRadius: radii.md,
         backgroundColor: colors.surfaceAlt,
         alignItems: 'center',
         justifyContent: 'center',

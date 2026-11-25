@@ -251,14 +251,17 @@ export function Card({
   children,
   style,
   onPress,
+  accessibilityLiveRegion,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   onPress?: () => void;
+  accessibilityLiveRegion?: 'none' | 'polite' | 'assertive';
 }) {
   const { colors } = useTheme();
   const content = (
     <View
+      accessibilityLiveRegion={accessibilityLiveRegion}
       style={[
         {
           backgroundColor: colors.surface,

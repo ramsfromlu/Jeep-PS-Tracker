@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
@@ -21,7 +21,7 @@ import type { Driver, DriverMe, Trip } from '../../types/api';
 import { useAuth } from '../../context/AuthContext';
 import { useI18n } from '../../i18n';
 import { useTheme } from '../../theme/ThemeProvider';
-import { radii, spacing } from '../../theme/theme';
+import { mobileTokens, radii, spacing } from '../../theme/theme';
 import {
   AppText,
   Badge,
@@ -37,7 +37,15 @@ import {
   Stepper,
 } from '../../components/ui';
 import { ScreenHeader } from '../../components/Header';
+import { useUnreadConversations } from '../../hooks/useUnreadConversations';
 import type { RootStackParamList } from '../../navigation/types';
+
+const SOS_HOLD_SECONDS = 3;
+const STATUS_ICONS = {
+  on_route: 'navigate',
+  full: 'people',
+  on_break: 'cafe',
+} as const;
 
 export function DutyScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -59,6 +67,10 @@ export function DutyScreen() {
   const [backgroundGranted, setBackgroundGranted] = useState(false);
   const [online, setOnline] = useState(true);
   const [activeTrip, setActiveTrip] = useState<Trip | null>(null);
+  const [sosCountdown, setSosCountdown] = useState<number | null>(null);
+  const sosTimer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const sosSending = useRef(false);
+  const unreadMessages = useUnreadConversations();
 
   const driver = me?.driver ?? null;
   const isOnDuty = driver?.status !== 'offline' && driver?.status !== undefined;
@@ -198,14 +210,9 @@ export function DutyScreen() {
     }
   }
 
-  async function sendSos(): Promise<void> {
-    const confirmed = await new Promise<boolean>((resolve) => {
-      Alert.alert(t('duty.sosTitle'), t('duty.sosBody'), [
-        { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
-        { text: t('duty.sos'), style: 'destructive', onPress: () => resolve(true) },
-      ]);
-    });
-    if (!confirmed) return;
+  const submitSos = useCallback(async () => {
+    if (sosSending.current) return;
+    sosSending.current = true;
     try {
       let lat: number | undefined;
       let lng: number | undefined;
@@ -214,14 +221,62 @@ export function DutyScreen() {
         lat = position.coords.latitude;
         lng = position.coords.longitude;
       } catch {
-        // Send without coordinates.
+        // An SOS must still go through when coordinates are unavailable.
       }
       await api.sos.raise({ lat, lng, message: t('duty.sosBody') });
-      setNotice(t('duty.sosSent'));
+      setNotice(
+        lat === undefined
+          ? `${t('duty.sosSent')} ${t('duty.sosNoLocation')}`
+          : t('duty.sosSent'),
+      );
     } catch (caught) {
       setError(`${t('duty.sosError')} ${t(errorKey(caught))}`);
+    } finally {
+      sosSending.current = false;
     }
-  }
+  }, [t]);
+
+  const sendSosWithConfirmation = useCallback(async () => {
+    const confirmed = await new Promise<boolean>((resolve) => {
+      Alert.alert(t('duty.sosTitle'), t('duty.sosBody'), [
+        { text: t('common.cancel'), style: 'cancel', onPress: () => resolve(false) },
+        { text: t('duty.sos'), style: 'destructive', onPress: () => resolve(true) },
+      ]);
+    });
+    if (confirmed) await submitSos();
+  }, [submitSos, t]);
+
+  const cancelSosHold = useCallback(() => {
+    if (sosTimer.current !== null) {
+      clearInterval(sosTimer.current);
+      sosTimer.current = null;
+    }
+    setSosCountdown(null);
+  }, []);
+
+  const startSosHold = useCallback(() => {
+    if (sosTimer.current !== null || sosSending.current) return;
+    let remaining = SOS_HOLD_SECONDS;
+    setSosCountdown(remaining);
+    sosTimer.current = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        if (sosTimer.current !== null) clearInterval(sosTimer.current);
+        sosTimer.current = null;
+        setSosCountdown(null);
+        void submitSos();
+      } else {
+        setSosCountdown(remaining);
+      }
+    }, 1000);
+  }, [submitSos]);
+
+  useEffect(
+    () => () => {
+      if (sosTimer.current !== null) clearInterval(sosTimer.current);
+    },
+    [],
+  );
 
   if (loading && !me) {
     return (
@@ -289,58 +344,32 @@ export function DutyScreen() {
 
   return (
     <Screen>
-      {isOnDuty ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.sm,
-            paddingHorizontal: spacing.lg,
-            paddingVertical: spacing.sm,
-            backgroundColor: colors.success,
-          }}
-        >
-          <Ionicons name="radio" size={18} color={colors.successText} />
-          <AppText variant="label" color={colors.successText} weight="700" style={{ flex: 1 }}>
-            {t('duty.gpsActive')} · {jeepney.plateNo}
-          </AppText>
-          <Badge label={t(statusKey(driver.status))} tone="green" />
-        </View>
-      ) : (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: spacing.sm,
-            paddingHorizontal: spacing.lg,
-            paddingVertical: spacing.sm,
-            backgroundColor: colors.surfaceMuted,
-          }}
-        >
-          <Ionicons name="power-outline" size={18} color={colors.textMuted} />
-          <AppText variant="label" color={colors.textMuted} weight="700" style={{ flex: 1 }}>
-            {t('duty.gpsInactive')}
-          </AppText>
-        </View>
-      )}
       <ScreenHeader
         title={t('duty.title')}
         subtitle={t('duty.subtitle')}
         right={
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t('duty.sos')}
-            onPress={() => void sendSos()}
+            accessibilityLabel={t('duty.sosHold')}
+            accessibilityHint={t('duty.sosHoldBody', { seconds: SOS_HOLD_SECONDS })}
+            onPressIn={startSosHold}
+            onPressOut={cancelSosHold}
             style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: colors.dangerSoft,
+              width: mobileTokens.minTouchTarget,
+              height: mobileTokens.minTouchTarget,
+              borderRadius: radii.md,
+              backgroundColor: colors.danger,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Ionicons name="warning" size={22} color={colors.danger} />
+            {sosCountdown === null ? (
+              <Ionicons name="warning" size={24} color={colors.dangerText} />
+            ) : (
+              <AppText variant="heading" color={colors.dangerText} weight="800">
+                {sosCountdown}
+              </AppText>
+            )}
           </Pressable>
         }
       />
@@ -352,6 +381,7 @@ export function DutyScreen() {
         {error ? <ErrorBanner message={error} onRetry={() => void load()} /> : null}
         {notice ? (
           <View
+            accessibilityRole="alert"
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -369,6 +399,7 @@ export function DutyScreen() {
         ) : null}
         {!online ? (
           <View
+            accessibilityRole="alert"
             style={{
               flexDirection: 'row',
               alignItems: 'center',
@@ -381,17 +412,18 @@ export function DutyScreen() {
             <Ionicons name="cloud-offline-outline" size={18} color={colors.warning} />
             <AppText variant="caption" color={colors.warning} style={{ flex: 1 }}>
               {t('duty.offlineBanner')}
+              {lastFix ? `\n${t('duty.gpsLastFix', { time: relativeTime(lastFix) })}` : ''}
             </AppText>
           </View>
         ) : null}
 
-        <Card style={{ gap: spacing.sm }}>
+        <Card style={{ gap: spacing.sm }} accessibilityLiveRegion="polite">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
             <View
               style={{
-                width: 46,
-                height: 46,
-                borderRadius: 14,
+                width: mobileTokens.minTouchTarget,
+                height: mobileTokens.minTouchTarget,
+                borderRadius: radii.md,
                 backgroundColor: colors.primarySoft,
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -433,70 +465,91 @@ export function DutyScreen() {
         </Card>
 
         <Card style={{ gap: spacing.md }}>
-          <View style={{ gap: 4 }}>
+          <View style={{ gap: spacing.xs }}>
             <AppText variant="heading">{t('duty.statusTitle')}</AppText>
             <AppText variant="caption" color={colors.textMuted}>
               {t('duty.statusBody')}
             </AppText>
           </View>
-          <View style={{ flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' }}>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             {(['on_route', 'full', 'on_break'] as const).map((status) => {
               const selected = driver.status === status;
+              const label = t(statusKey(status));
               return (
                 <Pressable
                   key={status}
-                  onPress={() => {
-                    if (isOnDuty) {
-                      void changeDuty(status);
-                    } else {
-                      void changeDuty(status);
-                    }
-                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={label}
+                  accessibilityState={{ selected, disabled: busy }}
+                  onPress={() => void changeDuty(status)}
                   disabled={busy}
-                  style={{
+                  style={({ pressed }) => ({
                     flex: 1,
-                    minWidth: 96,
-                    paddingVertical: 12,
+                    minHeight: mobileTokens.minTouchTarget + spacing.md,
+                    paddingVertical: spacing.md,
                     borderRadius: radii.md,
-                    backgroundColor: selected ? colors.primary : colors.surface,
-                    borderWidth: 1,
-                    borderColor: selected ? colors.primary : colors.border,
+                    backgroundColor: selected ? colors.primary : colors.surfaceAlt,
+                    borderWidth: selected ? 2 : 1,
+                    borderColor: selected ? colors.primary : colors.borderStrong,
                     alignItems: 'center',
-                    opacity: busy ? 0.6 : 1,
-                  }}
+                    justifyContent: 'center',
+                    gap: spacing.xs,
+                    opacity: pressed ? 0.82 : 1,
+                  })}
                 >
+                  <Ionicons
+                    name={STATUS_ICONS[status]}
+                    size={22}
+                    color={selected ? colors.primaryText : colors.primary}
+                  />
                   <AppText
                     variant="caption"
                     weight="700"
                     color={selected ? colors.primaryText : colors.text}
                   >
-                    {t(statusKey(status))}
+                    {label}
                   </AppText>
+                  {selected ? <Ionicons name="checkmark" size={14} color={colors.primaryText} /> : null}
                 </Pressable>
               );
             })}
           </View>
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-            {isOnDuty ? (
-              <Button
-                label={t('common.offline')}
-                onPress={() => void changeDuty('offline')}
-                variant="danger"
-                icon="power-outline"
-                loading={busy}
-                style={{ flex: 1 }}
-              />
-            ) : (
-              <Button
-                label={t('common.onDuty')}
-                onPress={() => void changeDuty('on_route')}
-                variant="success"
-                icon="radio"
-                loading={busy}
-                style={{ flex: 1 }}
-              />
-            )}
-          </View>
+          {sosCountdown !== null ? (
+            <View accessibilityRole="alert">
+              <AppText variant="caption" color={colors.danger}>
+                {t('duty.sosCountdown', { count: sosCountdown })} · {t('duty.sosRelease')}
+              </AppText>
+            </View>
+          ) : null}
+          {isOnDuty ? (
+            <Button
+              label={t('common.offline')}
+              onPress={() => void changeDuty('offline')}
+              variant="danger"
+              icon="power-outline"
+              loading={busy}
+              full
+              style={{ minHeight: mobileTokens.minTouchTarget }}
+            />
+          ) : (
+            <Button
+              label={t('common.onDuty')}
+              onPress={() => void changeDuty('on_route')}
+              variant="success"
+              icon="radio"
+              loading={busy}
+              full
+              style={{ minHeight: mobileTokens.minTouchTarget }}
+            />
+          )}
+          <Button
+            label={t('duty.sosAccessible')}
+            onPress={() => void sendSosWithConfirmation()}
+            variant="ghost"
+            icon="warning-outline"
+            full
+            style={{ minHeight: mobileTokens.minTouchTarget }}
+          />
         </Card>
 
         <Card style={{ gap: spacing.md }}>
@@ -515,6 +568,7 @@ export function DutyScreen() {
               variant="secondary"
               loading={busy}
               disabled={!isOnDuty}
+              style={{ minHeight: mobileTokens.minTouchTarget }}
             />
           </View>
         </Card>
@@ -564,7 +618,7 @@ export function DutyScreen() {
               variant="secondary"
               icon="navigate"
               size="sm"
-              style={{ flex: 1 }}
+              style={{ flex: 1, minHeight: mobileTokens.minTouchTarget }}
             />
             <Button
               label={t('duty.gpsStop')}
@@ -577,7 +631,7 @@ export function DutyScreen() {
               variant="ghost"
               icon="stop"
               size="sm"
-              style={{ flex: 1 }}
+              style={{ flex: 1, minHeight: mobileTokens.minTouchTarget }}
             />
             <Button
               label={t('duty.syncNow')}
@@ -585,13 +639,24 @@ export function DutyScreen() {
               variant="secondary"
               icon="cloud-upload-outline"
               size="sm"
-              style={{ flex: 1 }}
+              style={{ flex: 1, minHeight: mobileTokens.minTouchTarget }}
             />
           </View>
-          {!backgroundGranted ? (
-            <AppText variant="tiny" color={colors.textFaint}>
-              {t('duty.gpsForeground')}
-            </AppText>
+          {!foregroundGranted ? (
+            <View accessibilityRole="alert">
+              <AppText variant="caption" color={colors.warning}>
+                {t('duty.gpsPermission')}
+              </AppText>
+            </View>
+          ) : !backgroundGranted ? (
+            <View accessibilityRole="alert">
+              <AppText variant="caption" color={colors.warning}>
+                {t('duty.gpsBackgroundDenied')}
+              </AppText>
+              <AppText variant="tiny" color={colors.textFaint}>
+                {t('duty.gpsForeground')}
+              </AppText>
+            </View>
           ) : null}
           <AppText variant="tiny" color={colors.textFaint}>
             {t('duty.offlineQueueHint')}
@@ -602,14 +667,31 @@ export function DutyScreen() {
         </Card>
 
         <SectionHeader title={t('chats.title')} icon="chatbubbles-outline" />
-        <Card style={{ padding: spacing.md }}>
-          <Button
-            label={t('chats.title')}
+        <Card>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${t('chats.title')}. ${t('chats.unread', { count: unreadMessages })}`}
             onPress={() => navigation.navigate('DriverTabs', { screen: 'Chats' })}
-            variant="secondary"
-            icon="chatbubbles-outline"
-            full
-          />
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: spacing.md,
+              minHeight: mobileTokens.minTouchTarget,
+            }}
+          >
+            <Ionicons name="chatbubbles-outline" size={22} color={colors.primary} />
+            <AppText variant="label" style={{ flex: 1 }}>
+              {t('chats.title')}
+            </AppText>
+            {unreadMessages > 0 ? (
+              <Badge
+                label={unreadMessages > 99 ? '99+' : `${unreadMessages}`}
+                tone="red"
+                icon="mail-unread-outline"
+              />
+            ) : null}
+            <Ionicons name="chevron-forward" size={18} color={colors.textFaint} />
+          </Pressable>
         </Card>
       </ScrollScreen>
     </Screen>

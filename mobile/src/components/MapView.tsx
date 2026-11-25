@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { WebView, type WebViewMessageEvent } from 'react-native-webview';
 import { useTheme } from '../theme/ThemeProvider';
@@ -225,7 +225,7 @@ const MAP_HTML = `<!DOCTYPE html>
 </body>
 </html>`;
 
-export function MapView({
+export const MapView = memo(function MapView({
   markers,
   route,
   routeColor,
@@ -311,7 +311,7 @@ export function MapView({
       />
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1, overflow: 'hidden' },
