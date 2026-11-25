@@ -68,6 +68,8 @@ export function statusLabel(status: string): string {
       return 'Offline';
     case 'active':
       return 'Active';
+    case 'in_progress':
+      return 'In progress';
     case 'acknowledged':
       return 'Acknowledged';
     case 'resolved':
@@ -89,26 +91,27 @@ export function statusLabel(status: string): string {
   }
 }
 
-export function statusTone(status: string): 'green' | 'amber' | 'red' | 'blue' | 'slate' {
+export function statusTone(status: string): 'green' | 'amber' | 'red' | 'blue' | 'slate' | 'orange' {
   switch (status) {
     case 'on_route':
-    case 'active':
+    case 'completed':
+    case 'resolved':
+    case 'claimed':
       return 'green';
-    case 'on_break':
-    case 'reviewing':
-    case 'acknowledged':
-      return 'amber';
     case 'full':
     case 'open':
       return 'red';
-    case 'completed':
-    case 'resolved':
+    case 'on_break':
+      return 'amber';
+    case 'active':
+    case 'in_progress':
+    case 'reviewing':
+      return 'orange';
+    case 'acknowledged':
       return 'blue';
-    case 'claimed':
-      return 'green';
     case 'closed':
     case 'inactive':
-      return 'slate';
+    case 'offline':
     default:
       return 'slate';
   }

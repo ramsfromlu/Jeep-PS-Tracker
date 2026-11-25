@@ -75,8 +75,8 @@ export function DashboardPage(): ReactNode {
   if (loading && !stats) return <Spinner label="Loading operations dashboard" />;
 
   return (
-    <div className="stack">
-      {error ? <ErrorNote message={error} /> : null}
+    <div className="dashboard">
+      {error ? <ErrorNote message={error} onRetry={() => void load()} /> : null}
 
       {(snapshot?.sos.length ?? 0) > 0 ? (
         <Link to="/sos" className="alert-banner">
@@ -94,100 +94,102 @@ export function DashboardPage(): ReactNode {
         <StatCard label="Open reports" value={stats?.openReports ?? 0} hint="Student submissions" tone="red" />
       </div>
 
-      <div className="grid grid--main">
-        <Card
-          title="Live fleet"
-          subtitle="Refreshes every 20 seconds and on socket updates"
-          action={
-            <Button variant="ghost" size="sm" onClick={() => void load()}>
-              <Icon name="refresh" size={16} /> Refresh
-            </Button>
-          }
-        >
-          {markers.length === 0 ? (
-            <div className="map-empty">
-              <Icon name="map" size={28} />
-              <strong>No jeepneys are sharing location right now</strong>
-              <p>Drivers appear here as soon as they go on duty and the mobile app reports GPS.</p>
-              <Link to="/live" className="btn btn--secondary btn--sm">
-                Open live map
+      <div className="dashboard__zones">
+        <div className="dashboard__primary">
+          <Card
+            title="Live fleet"
+            subtitle="Refreshes every 20 seconds and on socket updates"
+            action={
+              <Button variant="ghost" size="sm" onClick={() => void load()}>
+                <Icon name="refresh" size={16} /> Refresh
+              </Button>
+            }
+          >
+            {markers.length === 0 ? (
+              <div className="map-empty">
+                <Icon name="map" size={28} />
+                <strong>No jeepneys are sharing location right now</strong>
+                <p>Drivers appear here as soon as they go on duty and the mobile app reports GPS.</p>
+                <Link to="/live" className="btn btn--secondary btn--sm">
+                  Open live map
+                </Link>
+              </div>
+            ) : (
+              <LiveMap markers={markers} sosMarkers={sosMarkers} height="380px" />
+            )}
+          </Card>
+
+          <div className="grid grid--two">
+            <Card title="Trips · last 14 days" subtitle="Completed duty-based trips">
+              <div className="bars">
+                {(stats?.dailyTrips ?? []).map((day) => (
+                  <div className="bars__col" key={day.day}>
+                    <span className="bars__value">{day.total}</span>
+                    <span
+                      className="bars__bar"
+                      style={{ height: `${Math.max(6, (day.total / maxTrips) * 100)}%` }}
+                    />
+                    <span className="bars__label">{day.day.slice(5)}</span>
+                  </div>
+                ))}
+                {(stats?.dailyTrips.length ?? 0) === 0 ? <p className="muted">No trips yet.</p> : null}
+              </div>
+            </Card>
+
+            <Card title="Route coverage" subtitle="Active routes and fleet">
+              <div className="mini-rows">
+                <MiniRow label="Active routes" value={stats?.routes ?? 0} />
+                <MiniRow label="Students" value={stats?.students ?? 0} />
+                <MiniRow label="Users" value={stats?.users ?? 0} />
+                <MiniRow label="Fleet size" value={stats?.jeepneys ?? 0} />
+              </div>
+            </Card>
+          </div>
+        </div>
+
+        <aside className="dashboard__aside" aria-label="Operations details">
+          <Card title="Active SOS" subtitle="Acknowledge and coordinate response">
+            {(snapshot?.sos.length ?? 0) === 0 ? (
+              <p className="muted">No active SOS alerts. Good.</p>
+            ) : (
+              <ul className="list">
+                {(snapshot?.sos ?? []).map((alert) => (
+                  <li key={alert.id} className="list__row">
+                    <div>
+                      <strong>{alert.driverName}</strong>
+                      <small>
+                        {alert.plateNo} · {alert.routeName ?? 'No route'} · {relativeTime(alert.createdAt)}
+                      </small>
+                      {alert.message ? <p className="list__note">{alert.message}</p> : null}
+                    </div>
+                    <Badge status={alert.status} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+
+          <Card title="Quick actions" subtitle="Common operations">
+            <div className="quick-grid">
+              <Link to="/drivers" className="quick">
+                <Icon name="drivers" />
+                <span>Approve drivers</span>
+              </Link>
+              <Link to="/routes" className="quick">
+                <Icon name="routes" />
+                <span>Manage routes</span>
+              </Link>
+              <Link to="/jeepneys" className="quick">
+                <Icon name="jeepneys" />
+                <span>Assign jeepneys</span>
+              </Link>
+              <Link to="/reports" className="quick">
+                <Icon name="reports" />
+                <span>Review reports</span>
               </Link>
             </div>
-          ) : (
-            <LiveMap markers={markers} sosMarkers={sosMarkers} height="380px" />
-          )}
-        </Card>
-
-        <div className="stack">
-          <Card title="Trips · last 14 days" subtitle="Completed duty-based trips">
-            <div className="bars">
-              {(stats?.dailyTrips ?? []).map((day) => (
-                <div className="bars__col" key={day.day}>
-                  <span className="bars__value">{day.total}</span>
-                  <span
-                    className="bars__bar"
-                    style={{ height: `${Math.max(6, (day.total / maxTrips) * 100)}%` }}
-                  />
-                  <span className="bars__label">{day.day.slice(5)}</span>
-                </div>
-              ))}
-              {(stats?.dailyTrips.length ?? 0) === 0 ? <p className="muted">No trips yet.</p> : null}
-            </div>
           </Card>
-
-          <Card title="Route coverage" subtitle="Active routes and fleet">
-            <div className="mini-rows">
-              <MiniRow label="Active routes" value={stats?.routes ?? 0} />
-              <MiniRow label="Students" value={stats?.students ?? 0} />
-              <MiniRow label="Users" value={stats?.users ?? 0} />
-              <MiniRow label="Fleet size" value={stats?.jeepneys ?? 0} />
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      <div className="grid grid--two">
-        <Card title="Active SOS" subtitle="Acknowledge and coordinate response">
-          {(snapshot?.sos.length ?? 0) === 0 ? (
-            <p className="muted">No active SOS alerts. Good.</p>
-          ) : (
-            <ul className="list">
-              {(snapshot?.sos ?? []).map((alert) => (
-                <li key={alert.id} className="list__row">
-                  <div>
-                    <strong>{alert.driverName}</strong>
-                    <small>
-                      {alert.plateNo} · {alert.routeName ?? 'No route'} · {relativeTime(alert.createdAt)}
-                    </small>
-                    {alert.message ? <p className="list__note">{alert.message}</p> : null}
-                  </div>
-                  <Badge status={alert.status} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-
-        <Card title="Quick actions" subtitle="Common operations">
-          <div className="quick-grid">
-            <Link to="/drivers" className="quick">
-              <Icon name="drivers" />
-              <span>Approve drivers</span>
-            </Link>
-            <Link to="/routes" className="quick">
-              <Icon name="routes" />
-              <span>Manage routes</span>
-            </Link>
-            <Link to="/jeepneys" className="quick">
-              <Icon name="jeepneys" />
-              <span>Assign jeepneys</span>
-            </Link>
-            <Link to="/reports" className="quick">
-              <Icon name="reports" />
-              <span>Review reports</span>
-            </Link>
-          </div>
-        </Card>
+        </aside>
       </div>
 
       <p className="muted small">

@@ -40,8 +40,12 @@ describe('admin formatting', () => {
     assert.equal(statusLabel('on_break'), 'On break');
     assert.equal(statusLabel('resolved'), 'Resolved');
     assert.equal(statusTone('on_route'), 'green');
+    assert.equal(statusTone('completed'), 'green');
+    assert.equal(statusTone('on_break'), 'amber');
+    assert.equal(statusTone('active'), 'orange');
     assert.equal(statusTone('full'), 'red');
-    assert.equal(statusTone('resolved'), 'blue');
+    assert.equal(statusTone('resolved'), 'green');
+    assert.equal(statusTone('offline'), 'slate');
     assert.equal(statusTone('weird'), 'slate');
   });
 
