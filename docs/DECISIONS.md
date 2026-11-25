@@ -123,6 +123,8 @@ would duplicate the same date-window logic and force five round trips. Instead
 `{ data }` envelope. It uses only `db.select(...)` over existing tables, adds no migration, no new
 dependency and no writes, and reuses the admin router's existing `requireAuth + requireRole('admin')`
 guard. The requested period is applied in app code in Asia/Manila time so the tabs match the data.
+Each `trips.byDay[].byRoute[]` entry carries its own `count`, so stacked bars use real per-route
+totals instead of imitating them from a day total.
 
 Boardings cannot be reported: `trips` has no stop id and there is no passenger table. "Top stops"
 therefore ranks by **active waiting requests** first and attributes route trips to every stop in

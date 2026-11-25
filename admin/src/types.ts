@@ -308,7 +308,11 @@ export interface AdminOverview {
   trips: {
     total: number;
     byHour: { hour: number; trips: number }[];
-    byDay: (OverviewRouteRef & { day: string; total: number })[];
+    byDay: {
+      day: string;
+      total: number;
+      byRoute: (OverviewRouteRef & { count: number })[];
+    }[];
     byRoute: (OverviewRouteRef & { count: number })[];
   };
   topStops: {

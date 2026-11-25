@@ -6,6 +6,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   ErrorNote,
   Field,
   Input,
@@ -14,6 +15,7 @@ import {
   Spinner,
   SuccessNote,
   Textarea,
+  useConfirm,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 
@@ -51,6 +53,7 @@ export function AnnouncementsPage(): ReactNode {
   const [form, setForm] = useState<AnnouncementForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const confirm = useConfirm();
 
   const load = useCallback(async () => {
     try {
@@ -137,7 +140,6 @@ export function AnnouncementsPage(): ReactNode {
   }
 
   async function remove(item: Announcement): Promise<void> {
-    if (!window.confirm(`Delete “${item.title}”?`)) return;
     try {
       await api<void>(`/announcements/${item.id}`, { method: 'DELETE' });
       setNotice('Announcement deleted.');
@@ -197,7 +199,19 @@ export function AnnouncementsPage(): ReactNode {
                   <Button size="sm" variant="ghost" onClick={() => void toggleActive(item)}>
                     {item.isActive ? 'Archive' : 'Publish'}
                   </Button>
-                  <Button size="sm" variant="danger" onClick={() => void remove(item)}>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() =>
+                      confirm.ask({
+                        title: 'Delete announcement',
+                        message: `Delete “${item.title}”?`,
+                        confirmLabel: 'Delete',
+                        danger: true,
+                        onConfirm: () => remove(item),
+                      })
+                    }
+                  >
                     Delete
                   </Button>
                 </div>
@@ -279,6 +293,8 @@ export function AnnouncementsPage(): ReactNode {
           </Field>
         </form>
       </Modal>
+
+      <ConfirmDialog {...confirm.dialog} />
     </div>
   );
 }

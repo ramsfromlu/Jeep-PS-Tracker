@@ -19,7 +19,7 @@ Companion docs: `docs/UI_REDESIGN_AUDIT.md` (current state), `docs/DESIGN_SYSTEM
 | --- | --- | --- | --- |
 | Duty hours arcs | `GET /admin/analytics/overview` | `duty.byRoute[].hours`, `duty.totalHours`, `duty.byStatus` | "No duty time recorded for this period" |
 | Jeepneys big number + tiles + faint map | `GET /admin/stats`, `GET /admin/live`, `GET /routes` | `jeepneys`, live `driverStatus` counts, route colors, coordinates | "No jeepneys sharing location" (tiles still show fleet totals) |
-| Trips by day stacked bars | `GET /admin/analytics/overview` | `trips.byDay[].byRoute`, routes from `/routes`, aggregated to weekday (week) or month (year) | "No trips for this period" |
+| Trips by day stacked bars | `GET /admin/analytics/overview` | `trips.byDay[].byRoute[].count`, routes from `/routes`, aggregated to weekday (week) or month (year) | "No trips for this period" |
 | Trips today + hour sparkline + route progress | `GET /admin/analytics/overview` | `trips.total`, `trips.byHour`, `trips.byRoute` | "No trips for this period" |
 | Recent activity timeline | `GET /admin/analytics/overview` | `activity[]` (trip / SOS / report) with status | "No recent activity" |
 | Ratings summary (right panel) | `GET /admin/analytics/overview` | `ratings.up/down/total/score` | "No ratings yet" |

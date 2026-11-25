@@ -6,6 +6,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   ErrorNote,
   Field,
   Input,
@@ -14,6 +15,7 @@ import {
   Spinner,
   SuccessNote,
   Textarea,
+  useConfirm,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 
@@ -49,6 +51,7 @@ export function RoutesPage(): ReactNode {
   const [form, setForm] = useState<RouteFormState>(emptyForm);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const confirm = useConfirm();
 
   const [stopsRoute, setStopsRoute] = useState<Route | null>(null);
   const [rows, setRows] = useState<{ stopId: string }[]>([]);
@@ -134,9 +137,6 @@ export function RoutesPage(): ReactNode {
   }
 
   async function disable(route: Route): Promise<void> {
-    if (!window.confirm(`Disable route ${route.code}? Students will no longer see it as an option.`)) {
-      return;
-    }
     try {
       await api<Route>(`/routes/${route.id}`, { method: 'DELETE' });
       setNotice(`Route ${route.code} disabled.`);
@@ -236,7 +236,19 @@ export function RoutesPage(): ReactNode {
                         Edit
                       </Button>
                       {route.isActive ? (
-                        <Button size="sm" variant="danger" onClick={() => void disable(route)}>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() =>
+                            confirm.ask({
+                              title: 'Disable route',
+                              message: `Disable route ${route.code}? Students will no longer see it as an option.`,
+                              confirmLabel: 'Disable',
+                              danger: true,
+                              onConfirm: () => disable(route),
+                            })
+                          }
+                        >
                           Disable
                         </Button>
                       ) : null}
@@ -400,6 +412,8 @@ export function RoutesPage(): ReactNode {
           </Button>
         </div>
       </Modal>
+
+      <ConfirmDialog {...confirm.dialog} />
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   ButtonHTMLAttributes,
   InputHTMLAttributes,
@@ -196,6 +196,41 @@ export function Modal({
   );
 }
 
+export interface ConfirmRequest {
+  title: string;
+  message: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  danger?: boolean;
+  onConfirm: () => void | Promise<void>;
+}
+
+/** Drive the shared confirm dialog from a page without native browser prompts. */
+export function useConfirm() {
+  const [request, setRequest] = useState<ConfirmRequest | null>(null);
+  const close = useCallback(() => setRequest(null), []);
+  const ask = useCallback((next: ConfirmRequest) => setRequest(next), []);
+  const accept = useCallback(() => {
+    const action = request?.onConfirm;
+    setRequest(null);
+    if (action) void action();
+  }, [request]);
+
+  return {
+    ask,
+    dialog: {
+      open: request !== null,
+      title: request?.title ?? '',
+      message: request?.message ?? '',
+      confirmLabel: request?.confirmLabel,
+      cancelLabel: request?.cancelLabel,
+      danger: request?.danger,
+      onConfirm: accept,
+      onClose: close,
+    },
+  };
+}
+
 /** Replaces window.confirm() with an accessible, keyboard-operable dialog. */
 export function ConfirmDialog({
   open,
@@ -247,14 +282,16 @@ export function Spinner({ label = 'Loading' }: { label?: string }): ReactNode {
 export function Skeleton({
   variant = 'line',
   width,
+  height,
 }: {
   variant?: 'line' | 'circle' | 'block';
   width?: string;
+  height?: number;
 }): ReactNode {
   return (
     <span
       className={`skeleton skeleton--${variant}`}
-      style={width ? { width } : undefined}
+      style={{ width, height }}
       aria-hidden
     />
   );
@@ -295,6 +332,34 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
 
 export function SuccessNote({ message }: { message: string }): ReactNode {
   return <div className="note note--success" role="status">{message}</div>;
+}
+
+export function OfflineNote({
+  message = 'Offline — showing the last information we received.',
+  onRetry,
+}: {
+  message?: string;
+  onRetry?: () => void;
+}): ReactNode {
+  return (
+    <div className="note note--offline" role="status">
+      <span>{message}</span>
+      {onRetry ? (
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onRetry}>
+          <Icon name="refresh" size={14} />
+          Retry
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+export function PermissionNote({
+  message = 'You do not have permission to view this information.',
+}: {
+  message?: string;
+}): ReactNode {
+  return <div className="note note--warn" role="alert">{message}</div>;
 }
 
 export function PageHeader({

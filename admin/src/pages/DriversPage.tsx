@@ -6,6 +6,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   ErrorNote,
   Field,
   Input,
@@ -13,6 +14,7 @@ import {
   Select,
   Spinner,
   SuccessNote,
+  useConfirm,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 
@@ -26,6 +28,7 @@ export function DriversPage(): ReactNode {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
+  const confirm = useConfirm();
 
   const [approving, setApproving] = useState<Driver | null>(null);
   const [approveJeepneyId, setApproveJeepneyId] = useState('');
@@ -88,7 +91,6 @@ export function DriversPage(): ReactNode {
   }
 
   async function reject(driver: Driver): Promise<void> {
-    if (!window.confirm(`Reject ${driver.displayName}? Their account will be deactivated.`)) return;
     try {
       await api<{ ok: boolean }>(`/admin/drivers/${driver.id}/reject`, { method: 'POST', body: {} });
       setNotice(`${driver.displayName} rejected.`);
@@ -99,7 +101,6 @@ export function DriversPage(): ReactNode {
   }
 
   async function forceOffline(driver: Driver): Promise<void> {
-    if (!window.confirm(`Force ${driver.displayName} offline?`)) return;
     try {
       await api<Driver>(`/admin/drivers/${driver.id}/force-offline`, { method: 'POST', body: {} });
       setNotice(`${driver.displayName} forced offline.`);
@@ -222,7 +223,19 @@ export function DriversPage(): ReactNode {
                           >
                             Approve
                           </Button>
-                          <Button size="sm" variant="danger" onClick={() => void reject(driver)}>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() =>
+                              confirm.ask({
+                                title: 'Reject driver',
+                                message: `Reject ${driver.displayName}? Their account will be deactivated.`,
+                                confirmLabel: 'Reject driver',
+                                danger: true,
+                                onConfirm: () => reject(driver),
+                              })
+                            }
+                          >
                             Reject
                           </Button>
                         </>
@@ -239,7 +252,19 @@ export function DriversPage(): ReactNode {
                             Jeepney
                           </Button>
                           {driver.status !== 'offline' ? (
-                            <Button size="sm" variant="warning" onClick={() => void forceOffline(driver)}>
+                            <Button
+                              size="sm"
+                              variant="warning"
+                              onClick={() =>
+                                confirm.ask({
+                                  title: 'Force driver offline',
+                                  message: `Force ${driver.displayName} offline?`,
+                                  confirmLabel: 'Force offline',
+                                  danger: true,
+                                  onConfirm: () => forceOffline(driver),
+                                })
+                              }
+                            >
                               Force offline
                             </Button>
                           ) : null}
@@ -316,6 +341,8 @@ export function DriversPage(): ReactNode {
           </Field>
         </div>
       </Modal>
+
+      <ConfirmDialog {...confirm.dialog} />
     </div>
   );
 }

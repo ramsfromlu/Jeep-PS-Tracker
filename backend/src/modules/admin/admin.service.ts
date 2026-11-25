@@ -236,7 +236,7 @@ export async function overview(period: AdminOverviewPeriod = 'week') {
 
   const tripsByDay = data.tripsByDay.map((row) => ({
     day: row.day,
-    byRoute: [routeLabel(row.routeId)],
+    byRoute: [{ ...routeLabel(row.routeId), count: Number(row.tripCount) }],
     total: Number(row.tripCount),
   }));
   // Merge the per-route rows that share a calendar day into a single stack.

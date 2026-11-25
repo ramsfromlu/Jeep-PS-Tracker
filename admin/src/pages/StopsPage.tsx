@@ -7,12 +7,14 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   ErrorNote,
   Field,
   Input,
   Modal,
   Spinner,
   SuccessNote,
+  useConfirm,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 
@@ -42,6 +44,7 @@ export function StopsPage(): ReactNode {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  const confirm = useConfirm();
 
   const load = useCallback(async () => {
     try {
@@ -142,9 +145,6 @@ export function StopsPage(): ReactNode {
   }
 
   async function disable(stop: Stop): Promise<void> {
-    if (!window.confirm(`Disable ${stop.name}? Existing routes will keep the stop but students won't see it.`)) {
-      return;
-    }
     try {
       await api<Stop>(`/stops/${stop.id}`, { method: 'DELETE' });
       setNotice(`${stop.name} disabled.`);
@@ -266,7 +266,19 @@ export function StopsPage(): ReactNode {
                   Edit stop
                 </Button>
                 {selected.isActive ? (
-                  <Button size="sm" variant="danger" onClick={() => void disable(selected)}>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() =>
+                      confirm.ask({
+                        title: 'Disable stop',
+                        message: `Disable ${selected.name}? Existing routes will keep the stop but students won't see it.`,
+                        confirmLabel: 'Disable',
+                        danger: true,
+                        onConfirm: () => disable(selected),
+                      })
+                    }
+                  >
                     Disable
                   </Button>
                 ) : null}
@@ -413,6 +425,8 @@ export function StopsPage(): ReactNode {
           This cannot be undone. Students' favorites and alerts for this stop will be removed.
         </p>
       </Modal>
+
+      <ConfirmDialog {...confirm.dialog} />
     </div>
   );
 }

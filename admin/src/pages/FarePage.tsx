@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   ErrorNote,
   Field,
   Input,
@@ -12,6 +13,7 @@ import {
   Select,
   Spinner,
   SuccessNote,
+  useConfirm,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 
@@ -44,6 +46,7 @@ export function FarePage(): ReactNode {
   const [form, setForm] = useState<FareForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  const confirm = useConfirm();
 
   const load = useCallback(async () => {
     try {
@@ -119,9 +122,18 @@ export function FarePage(): ReactNode {
     }
   }
 
-  async function remove(rule: FareRule): Promise<void> {
+  function requestRemove(rule: FareRule): void {
     const route = routes.find((item) => item.id === rule.routeId);
-    if (!window.confirm(`Delete the fare rule for ${route?.code ?? 'this route'}?`)) return;
+    confirm.ask({
+      title: 'Delete fare rule',
+      message: `Delete the fare rule for ${route?.code ?? 'this route'}?`,
+      confirmLabel: 'Delete',
+      danger: true,
+      onConfirm: () => remove(rule),
+    });
+  }
+
+  async function remove(rule: FareRule): Promise<void> {
     try {
       await api<void>(`/fare/${rule.id}`, { method: 'DELETE' });
       setNotice('Fare rule deleted.');
@@ -188,7 +200,7 @@ export function FarePage(): ReactNode {
                           <Button size="sm" variant="secondary" onClick={() => openEdit(rule)}>
                             Edit
                           </Button>
-                          <Button size="sm" variant="danger" onClick={() => void remove(rule)}>
+                          <Button size="sm" variant="danger" onClick={() => requestRemove(rule)}>
                             Delete
                           </Button>
                         </div>
@@ -282,6 +294,8 @@ export function FarePage(): ReactNode {
           </div>
         </form>
       </Modal>
+
+      <ConfirmDialog {...confirm.dialog} />
     </div>
   );
 }

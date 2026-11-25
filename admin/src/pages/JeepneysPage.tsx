@@ -5,6 +5,7 @@ import {
   Badge,
   Button,
   Card,
+  ConfirmDialog,
   ErrorNote,
   Field,
   Input,
@@ -12,6 +13,7 @@ import {
   Select,
   Spinner,
   SuccessNote,
+  useConfirm,
 } from '../components/ui';
 import { Icon } from '../components/Icon';
 import { QrCode } from '../components/QrCode';
@@ -41,6 +43,7 @@ export function JeepneysPage(): ReactNode {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const confirm = useConfirm();
 
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<Jeepney | null>(null);
@@ -149,7 +152,6 @@ export function JeepneysPage(): ReactNode {
   }
 
   async function disable(jeepney: Jeepney): Promise<void> {
-    if (!window.confirm(`Disable jeepney ${jeepney.plateNo}?`)) return;
     try {
       await api<Jeepney>(`/jeepneys/${jeepney.id}`, { method: 'DELETE' });
       setNotice(`Jeepney ${jeepney.plateNo} disabled.`);
@@ -240,7 +242,19 @@ export function JeepneysPage(): ReactNode {
                         Edit
                       </Button>
                       {jeepney.isActive ? (
-                        <Button size="sm" variant="danger" onClick={() => void disable(jeepney)}>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() =>
+                            confirm.ask({
+                              title: 'Disable jeepney',
+                              message: `Disable jeepney ${jeepney.plateNo}?`,
+                              confirmLabel: 'Disable',
+                              danger: true,
+                              onConfirm: () => disable(jeepney),
+                            })
+                          }
+                        >
                           Disable
                         </Button>
                       ) : null}
@@ -368,18 +382,20 @@ export function JeepneysPage(): ReactNode {
       </Modal>
       <Modal
         open={qrJeepney !== null}
-        title={qrJeepney ? `QR code · ${qrJeepney.plateNo}` : 'QR code'}
+        title={qrJeepney ? `QR code ï¿½ ${qrJeepney.plateNo}` : 'QR code'}
         onClose={() => setQrJeepney(null)}
       >
         {qrJeepney ? (
           <div className="stack" style={{ alignItems: 'center', gap: 12 }}>
             <QrCode value={`jeep:${qrJeepney.id}`} size={220} />
             <p className="muted small">
-              {qrJeepney.plateNo} · {qrJeepney.route?.name ?? 'Unassigned'}
+              {qrJeepney.plateNo} ï¿½ {qrJeepney.route?.name ?? 'Unassigned'}
             </p>
           </div>
         ) : null}
       </Modal>
+
+      <ConfirmDialog {...confirm.dialog} />
     </div>
   );
 }
