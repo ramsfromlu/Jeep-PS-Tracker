@@ -2,7 +2,11 @@ import type { Request, Response } from 'express';
 import { getStringParam, sendData } from '../../lib/http';
 import { cleanupHistory } from '../locations/location.service';
 import * as adminService from './admin.service';
-import type { AdminApproveInput, AdminDriverPatchInput } from './admin.schemas';
+import type {
+  AdminApproveInput,
+  AdminDriverPatchInput,
+  AdminOverviewInput,
+} from './admin.schemas';
 
 export async function stats(_req: Request, res: Response): Promise<void> {
   sendData(res, await adminService.stats());
@@ -81,6 +85,11 @@ export async function analytics(_req: Request, res: Response): Promise<void> {
 
 export async function demand(_req: Request, res: Response): Promise<void> {
   sendData(res, await adminService.demandAnalytics());
+}
+
+export async function overview(req: Request, res: Response): Promise<void> {
+  const query = req.query as AdminOverviewInput;
+  sendData(res, await adminService.overview(query.period ?? 'week'));
 }
 
 export async function cleanup(req: Request, res: Response): Promise<void> {

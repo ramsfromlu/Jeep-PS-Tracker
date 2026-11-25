@@ -29,9 +29,14 @@ export const adminTripsQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).optional(),
 });
 
+export const adminOverviewQuerySchema = z.object({
+  period: z.enum(['today', 'week', 'month', 'year']).optional(),
+});
+
 export const cleanupQuerySchema = z.object({
   days: z.coerce.number().int().min(1).max(3650).optional(),
 });
 
 export type AdminApproveInput = z.infer<typeof adminApproveSchema>;
 export type AdminDriverPatchInput = z.infer<typeof adminDriverPatchSchema>;
+export type AdminOverviewInput = z.infer<typeof adminOverviewQuerySchema>;

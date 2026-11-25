@@ -11,6 +11,7 @@ import {
   adminDriverIdParamSchema,
   adminDriverPatchSchema,
   adminDriversQuerySchema,
+  adminOverviewQuerySchema,
   adminTripsQuerySchema,
   adminUsersQuerySchema,
   cleanupQuerySchema,
@@ -61,6 +62,11 @@ adminRouter.get(
 );
 adminRouter.get('/analytics/routes', asyncHandler(controller.analytics));
 adminRouter.get('/analytics/demand', asyncHandler(controller.demand));
+adminRouter.get(
+  '/analytics/overview',
+  validate(adminOverviewQuerySchema, 'query'),
+  asyncHandler(controller.overview),
+);
 adminRouter.post(
   '/locations/cleanup',
   validate(cleanupQuerySchema, 'query'),

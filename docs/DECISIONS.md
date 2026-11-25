@@ -114,6 +114,22 @@ Students can only list their own reports (`/lost-found/mine`); admins see all re
 with a status and response. No public lost & found list was added, preventing strangers from harvesting
 descriptions or student identities. The admin response is shown only to the original reporter.
 
+## D021 - One read-only overview endpoint for dashboard cards
+The reference-style dashboard needs aggregates that the existing read endpoints do not expose:
+duty hours per route/status, trips by hour and by day per route for an arbitrary period, ranked top
+stops, a global rating summary and a combined recent-activity list. Adding five separate endpoints
+would duplicate the same date-window logic and force five round trips. Instead
+`GET /api/v1/admin/analytics/overview?period=today|week|month|year` returns all of them in one
+`{ data }` envelope. It uses only `db.select(...)` over existing tables, adds no migration, no new
+dependency and no writes, and reuses the admin router's existing `requireAuth + requireRole('admin')`
+guard. The requested period is applied in app code in Asia/Manila time so the tabs match the data.
+
+Boardings cannot be reported: `trips` has no stop id and there is no passenger table. "Top stops"
+therefore ranks by **active waiting requests** first and attributes route trips to every stop in
+`route_stops` as a secondary signal; both are labelled explicitly in the UI so nothing is inferred
+as a boarding count. Ratings are thumbs up/down, not stars; the panel shows an up-vote percentage
+and total, or a clean empty state when no ratings exist.
+
 ## Stop deletion
 - Stops use soft delete via nullable \deleted_at\ on \stops\; all read queries filter \deleted_at IS NULL\.
 - Safe delete is exposed as \DELETE /api/v1/admin/stops/:stopId\ and is blocked when the stop is referenced by any route (409 with route ids/names).

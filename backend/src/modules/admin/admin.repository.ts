@@ -1,17 +1,21 @@
-import { and, count, desc, eq, gte, ne, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNotNull, isNull, lt, ne, sql } from 'drizzle-orm';
 import { db } from '../../db/client';
 import {
   crowdReports,
+  driverRatings,
   drivers,
   jeepneys,
   lostFound,
   reports,
+  routeStops,
   routes,
   sosAlerts,
+  stops,
   trips,
   users,
   waitingRequests,
 } from '../../db/schema';
+import type { PeriodRange } from './admin.period';
 
 export async function getAdminCounts() {
   const startOfDay = new Date();
@@ -174,5 +178,160 @@ export async function getDemandAnalytics() {
       high: Number(crowd.find((row) => row.level === 'high')?.total ?? 0),
     },
     openLostFound: Number(openLostFound[0]?.total ?? 0),
+  };
+}
+
+/** All reads for the single dashboard overview response. No writes, no new tables. */
+export async function getOverviewData(range: PeriodRange) {
+  const tripWindow = and(gte(trips.startedAt, range.from), lt(trips.startedAt, range.to));
+  const createdWindow = (column: typeof waitingRequests.createdAt) =>
+    and(gte(column, range.from), lt(column, range.to));
+
+  const [
+    routeRows,
+    stopRows,
+    routeStopRows,
+    dutyByRoute,
+    activeDuty,
+    tripsByHour,
+    tripsByDay,
+    tripsByRoute,
+    waitingByStop,
+    ratingRows,
+    recentTrips,
+    recentSos,
+    recentReports,
+  ] = await Promise.all([
+    db.select({ id: routes.id, code: routes.code, name: routes.name }).from(routes),
+    db
+      .select({ id: stops.id, name: stops.name })
+      .from(stops)
+      .where(isNull(stops.deletedAt)),
+    db.select({ routeId: routeStops.routeId, stopId: routeStops.stopId }).from(routeStops),
+    db
+      .select({
+        routeId: trips.routeId,
+        seconds: sql<number>`COALESCE(SUM(TIMESTAMPDIFF(SECOND, ${trips.startedAt}, COALESCE(${trips.endedAt}, ${range.to}))), 0)`,
+        tripCount: count(),
+      })
+      .from(trips)
+      .where(and(tripWindow, eq(trips.status, 'completed')))
+      .groupBy(trips.routeId),
+    db
+      .select({
+        status: drivers.status,
+        driverCount: count(),
+        seconds: sql<number>`COALESCE(SUM(TIMESTAMPDIFF(SECOND, ${drivers.dutyStartedAt}, NOW())), 0)`,
+      })
+      .from(drivers)
+      .where(and(ne(drivers.status, 'offline'), isNotNull(drivers.dutyStartedAt)))
+      .groupBy(drivers.status),
+    db
+      .select({
+        hour: sql<number>`HOUR(DATE_ADD(${trips.startedAt}, INTERVAL 8 HOUR))`,
+        tripCount: count(),
+      })
+      .from(trips)
+      .where(tripWindow)
+      .groupBy(sql`HOUR(DATE_ADD(${trips.startedAt}, INTERVAL 8 HOUR))`),
+    db
+      .select({
+        day: sql<string>`DATE(DATE_ADD(${trips.startedAt}, INTERVAL 8 HOUR))`,
+        routeId: trips.routeId,
+        tripCount: count(),
+      })
+      .from(trips)
+      .where(tripWindow)
+      .groupBy(sql`DATE(DATE_ADD(${trips.startedAt}, INTERVAL 8 HOUR))`, trips.routeId)
+      .orderBy(sql`DATE(DATE_ADD(${trips.startedAt}, INTERVAL 8 HOUR))`),
+    db
+      .select({ routeId: trips.routeId, tripCount: count() })
+      .from(trips)
+      .where(tripWindow)
+      .groupBy(trips.routeId),
+    db
+      .select({ stopId: waitingRequests.stopId, requestCount: count() })
+      .from(waitingRequests)
+      .where(createdWindow(waitingRequests.createdAt))
+      .groupBy(waitingRequests.stopId),
+    db
+      .select({ rating: driverRatings.rating, ratingCount: count() })
+      .from(driverRatings)
+      .where(
+        and(
+          gte(driverRatings.createdAt, range.from),
+          lt(driverRatings.createdAt, range.to),
+        ),
+      )
+      .groupBy(driverRatings.rating),
+    db
+      .select({
+        id: trips.id,
+        status: trips.status,
+        at: trips.startedAt,
+        driverName: users.displayName,
+        routeCode: routes.code,
+      })
+      .from(trips)
+      .leftJoin(drivers, eq(trips.driverId, drivers.id))
+      .leftJoin(users, eq(drivers.userId, users.id))
+      .leftJoin(routes, eq(trips.routeId, routes.id))
+      .where(tripWindow)
+      .orderBy(desc(trips.startedAt))
+      .limit(4),
+    db
+      .select({
+        id: sosAlerts.id,
+        status: sosAlerts.status,
+        at: sosAlerts.createdAt,
+        driverName: users.displayName,
+        routeCode: routes.code,
+      })
+      .from(sosAlerts)
+      .leftJoin(drivers, eq(sosAlerts.driverId, drivers.id))
+      .leftJoin(users, eq(drivers.userId, users.id))
+      .leftJoin(routes, eq(sosAlerts.routeId, routes.id))
+      .where(
+        and(
+          gte(sosAlerts.createdAt, range.from),
+          lt(sosAlerts.createdAt, range.to),
+        ),
+      )
+      .orderBy(desc(sosAlerts.createdAt))
+      .limit(4),
+    db
+      .select({
+        id: reports.id,
+        status: reports.status,
+        category: reports.category,
+        at: reports.createdAt,
+        reporterName: users.displayName,
+      })
+      .from(reports)
+      .leftJoin(users, eq(reports.reporterId, users.id))
+      .where(
+        and(
+          gte(reports.createdAt, range.from),
+          lt(reports.createdAt, range.to),
+        ),
+      )
+      .orderBy(desc(reports.createdAt))
+      .limit(4),
+  ]);
+
+  return {
+    routeRows,
+    stopRows,
+    routeStopRows,
+    dutyByRoute,
+    activeDuty,
+    tripsByHour,
+    tripsByDay,
+    tripsByRoute,
+    waitingByStop,
+    ratingRows,
+    recentTrips,
+    recentSos,
+    recentReports,
   };
 }
