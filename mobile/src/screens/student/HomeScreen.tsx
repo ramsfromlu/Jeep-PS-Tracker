@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -684,24 +684,18 @@ export function HomeScreen() {
                 />
               </Card>
             ) : (
-              <FlatList
-                data={jeepList}
-                keyExtractor={(item) => item.jeepneyId}
-                scrollEnabled={false}
-                removeClippedSubviews
-                initialNumToRender={5}
-                windowSize={7}
-                contentContainerStyle={{ gap: spacing.sm }}
-                renderItem={({ item }) => (
+              <View style={{ gap: spacing.sm }}>
+                {jeepList.map((item) => (
                   <JeepneyCard
+                    key={item.jeepneyId}
                     jeepney={item}
                     compact
                     showEta={Boolean(stopId)}
                     etaStopName={selectedStop?.name}
                     onPress={() => setSelectedJeepId(item.jeepneyId)}
                   />
-                )}
-              />
+                ))}
+              </View>
             )}
 
             {live?.typicalTrip ? (
@@ -1077,24 +1071,18 @@ export function HomeScreen() {
                       />
                     </Card>
                   ) : (
-                    <FlatList
-                      data={jeepList}
-                      keyExtractor={(item) => item.jeepneyId}
-                      scrollEnabled={false}
-                      removeClippedSubviews
-                      initialNumToRender={5}
-                      windowSize={7}
-                      contentContainerStyle={{ gap: spacing.sm }}
-                      renderItem={({ item }) => (
+                    <View style={{ gap: spacing.sm }}>
+                      {jeepList.map((item) => (
                         <JeepneyCard
+                          key={item.jeepneyId}
                           jeepney={item}
                           compact
                           showEta={Boolean(stopId)}
                           etaStopName={selectedStop?.name}
                           onPress={() => setSelectedJeepId(item.jeepneyId)}
                         />
-                      )}
-                    />
+                      ))}
+                    </View>
                   )}
 
                   {live?.typicalTrip ? (
@@ -1138,16 +1126,10 @@ export function HomeScreen() {
         {filteredRoutes.length === 0 ? (
           <EmptyState icon="search-outline" title={t('common.noneFound')} />
         ) : (
-          <FlatList
-            data={filteredRoutes}
-            keyExtractor={(item) => item.id}
-            style={{ maxHeight: 360 }}
-            removeClippedSubviews
-            initialNumToRender={8}
-            windowSize={7}
-            contentContainerStyle={{ gap: spacing.sm }}
-            renderItem={({ item }) => (
+          <View style={{ gap: spacing.sm }}>
+            {filteredRoutes.map((item) => (
               <Pressable
+                key={item.id}
                 accessibilityRole="button"
                 accessibilityState={{ selected: item.id === routeId }}
                 onPress={() => {
@@ -1177,8 +1159,8 @@ export function HomeScreen() {
                   <Ionicons name="checkmark-circle" size={20} color={colors.primary} />
                 ) : null}
               </Pressable>
-            )}
-          />
+            ))}
+          </View>
         )}
       </ModalSheet>
 

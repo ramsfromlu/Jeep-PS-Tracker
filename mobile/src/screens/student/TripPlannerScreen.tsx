@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { FlatList, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -291,16 +291,10 @@ export function TripPlannerScreen({ isTab = false }: { isTab?: boolean } = {}) {
                     {result.jeepneys.length === 0 ? (
                       <EmptyState icon="bus-outline" title={t('tripPlanner.noLiveBody')} />
                     ) : (
-                      <FlatList
-                        data={result.jeepneys}
-                        keyExtractor={(item) => item.jeepneyId}
-                        scrollEnabled={false}
-                        removeClippedSubviews
-                        initialNumToRender={5}
-                        windowSize={7}
-                        contentContainerStyle={{ gap: spacing.sm }}
-                        renderItem={({ item: jeepney }) => (
+                      <View style={{ gap: spacing.sm }}>
+                        {result.jeepneys.map((jeepney) => (
                           <JeepneyCard
+                            key={jeepney.jeepneyId}
                             jeepney={jeepney}
                             showEta
                             etaStopName={result.toName}
@@ -311,8 +305,8 @@ export function TripPlannerScreen({ isTab = false }: { isTab?: boolean } = {}) {
                               })
                             }
                           />
-                        )}
-                      />
+                        ))}
+                      </View>
                     )}
                   </>
                 ) : null}
