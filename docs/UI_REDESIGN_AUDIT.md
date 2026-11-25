@@ -202,3 +202,26 @@ all of the above from existing tables (no new table, no migration, no writes). S
 8. Add loading/empty/error/offline/permission states everywhere; i18n all new student/driver text.
 9. Keep every endpoint name, socket event, DB column, env var and business rule unchanged,
    except the documented read-only overview endpoint.
+
+## 5. Post-redesign delta
+
+This audit records the **starting state**. The sections above intentionally remain unchanged as
+the baseline; the implemented result is recorded in `docs/UI_REDESIGN_PLAN.md` (completion table)
+and `docs/DESIGN_SYSTEM.md`. Key resolutions:
+
+- Dark-only admin stylesheet → semantic light-first tokens with a complete dark variant;
+  camelCase CSS-variable references corrected.
+- Ad-hoc dashboard cards → real data from the single read-only overview endpoint; no revenue,
+  money, fares, boardings, fake names or reference assets.
+- Native confirms → shared accessible `ConfirmDialog`; socket events and API contracts unchanged.
+- Student Home scroll view → full-screen map, floating controls, bottom jeep sheet with real ETA;
+  tabs reordered; stop timeline added; three-sheet skippable intro precedes the location prompt.
+- Driver duty/trips → large 48dp+ controls, three text/icon status buttons, explicit GPS and
+  offline states, unread badges, hold-to-send SOS with countdown and accessible alternative,
+  virtualized history with a prominent daily summary.
+- Long mobile lists → `FlatList` with memoized rows; map layer memoized; reduce-motion respected.
+- New strings mirrored in EN/FIL with `{{value}}` interpolation; accessibility labels localized.
+
+Remaining verification limits are environmental: Expo Go cannot validate background GPS, push or
+the QR camera, so those flows still need a development build/real device. The admin chunk-size
+warning remains a build-size note, not a runtime error.

@@ -100,3 +100,30 @@ no new dependency. Documented as D021.
 - 360×640 phone, large phone, 1280 laptop, tablet width, larger system font.
 - No console errors/warnings; no regression in existing features; fresh clone instructions intact.
 - Final `docs/DESIGN_SYSTEM.md` with tokens, components, chart components and this mapping.
+
+## Completion record (branch `ui-reference-redesign`)
+
+| Phase | Commit | Result |
+| --- | --- | --- |
+| Step 0 — audit/plan | `93c0f97` | Audits and card-to-data mapping written |
+| Phase 1 — tokens/components | `7e60895` | Admin + mobile tokens, light/dark, base UI, SVG charts |
+| Phase 2 — admin shell | `43ee900` | Navy sidebar, three zones, responsive rail/drawer, PageHeader |
+| Phase 3 — dashboard | `2894924` | Real overview data, period tabs, charts, states, confirm dialog |
+| Phase 4 — student | `317a30d` | Map-first tabs, full-screen map, bottom sheet, stop timeline, intro, chat polish |
+| Phase 5 — driver | `e605e11` | Large duty/status controls, hold SOS, unread badges, virtualized trips |
+
+Implementation notes against the original plan:
+
+- The SOS hold is **3 s**, not 2 s, so a visible countdown is readable at a glance; the
+  confirmation alternative is retained as an accessible path (D025).
+- Student "Routes/Stops" is a single Routes tab reusing `TripPlannerScreen` plus a real stop-order
+  timeline; Alerts stays in the root stack and is linked from Profile (D024).
+- Only the documented read-only overview endpoint was added to the backend; no other contract,
+  schema, env var, auth rule or socket event changed (D021).
+
+Final verification: root typecheck/lint/test pass (backend 49, admin 9, mobile 10 = 68 tests),
+admin production build passes, no `console.log`/`any`/TODO stubs in UI code, no hardcoded screen
+colors. Browser walkthroughs covered admin Today/Week/Month/Year, light/dark, 1280px, rail and
+drawer widths, keyboard focus and dialog Esc/focus trap with no console errors. Mobile changes
+were checked by typecheck/lint/tests and static flow review; native background GPS, push and QR
+camera still require a development build/real device (documented blocker).

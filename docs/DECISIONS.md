@@ -52,9 +52,11 @@ Single install and shared scripts; TypeScript configs are per-package so Expo/me
 inherits Node-only settings. Mobile remains independently buildable with Expo/EAS.
 
 ## D010 — English-first i18n with Filipino translations
-All UI strings go through `react-i18next`; English is complete, Filipino is provided for
-commuter/driver flows. Quick replies are localized. Additional languages can be added
-without code changes.
+All UI strings go through the local `I18nProvider` and flat dotted-key dictionaries in
+`mobile/src/i18n/translations.ts` (`{{value}}` interpolation); English is complete, Filipino
+is provided for commuter/driver flows and both are type-checked for key parity. Quick replies
+are localized. Additional languages can be added without code changes; a heavy i18n framework
+was rejected because interpolation and locale persistence are the only needs.
 
 ## D011 — Background GPS via expo-location TaskManager
 `startLocationUpdatesAsync` with an Android foreground service and a 10 s / 10 m cadence is
@@ -139,6 +141,31 @@ React components in `admin/src/components/charts.tsx` using SVG paths and CSS fl
 They take real aggregate values from the D021 overview endpoint (or live counts), carry an
 `aria-label` plus a text summary for screen readers, and use theme CSS variables rather than
 hardcoded colors. No new package is added to either workspace.
+
+## D023 - Shared confirm dialog instead of native confirms
+The six admin `window.confirm()` calls were replaced by `useConfirm()` + `ConfirmDialog`.
+This keeps destructive actions inside the app's theme and focus system: the dialog traps focus,
+closes on Esc, has an explicit Cancel on the left and a labelled main action on the right, and
+works the same in light/dark. Native confirms were rejected because they are unstyleable, block
+the browser without keyboard focus management and rendered inconsistent empty-looking states.
+
+## D024 - Student map-first navigation with a three-step intro
+Student tabs were reordered to Map / Routes / Messages / Favorites / Profile; Alerts moved to the
+root stack and remains linked from Profile. Home is now a full-screen Leaflet canvas with floating
+controls and a bottom sheet, and Routes reuses the trip planner with a real stop-order timeline.
+A skippable three-sheet intro gives permission rationale before location is requested and stores
+the seen flag locally. New bottom-sheet/gesture libraries were rejected: the existing
+`ModalSheet` and WebView bridge already cover the interactions, and no business or socket contract
+changes were allowed.
+
+## D025 - Driver hold-to-send SOS and 48dp controls
+Duty actions use the shared `mobileTokens.minTouchTarget` (48dp) with larger status buttons,
+text/icon/checkmark selection and explicit permission/queue/offline states. SOS requires a
+three-second press-and-hold with a visible countdown; releasing early cancels it. A separate
+`duty.sosAccessible` button keeps the existing confirmation dialog for users who cannot hold,
+and no coordinates ever block sending. A tap-only SOS was rejected because accidental sends are
+costly; a pure long-press was rejected for accessibility. Trip history and the daily summary use
+virtualized, memoized rows instead of long `ScrollView` maps.
 
 ## Stop deletion
 - Stops use soft delete via nullable \deleted_at\ on \stops\; all read queries filter \deleted_at IS NULL\.
