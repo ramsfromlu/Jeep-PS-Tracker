@@ -15,6 +15,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { radii, spacing } from '../../theme/theme';
 import { errorDetail, errorKey } from '../../lib/errors';
 import { AppText, Button, Card, ErrorBanner, Input, Screen } from '../../components/ui';
+import { Logo } from '../../components/Logo';
 import type { RootStackParamList } from '../../navigation/types';
 
 export function LoginScreen() {
@@ -66,20 +67,8 @@ export function LoginScreen() {
           contentContainerStyle={{ padding: spacing.xl, paddingBottom: 40, gap: spacing.lg }}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={{ paddingTop: spacing.xl, gap: spacing.md }}>
-            <View
-              style={{
-                width: 62,
-                height: 62,
-                borderRadius: 20,
-                backgroundColor: colors.primary,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons name="bus" size={34} color={colors.primaryText} />
-            </View>
-            <AppText variant="display">{t('common.appName')}</AppText>
+          <View style={{ paddingTop: spacing.xl, gap: spacing.md, alignItems: 'flex-start' }}>
+            <Logo variant="full" tone="auto" size={144} />
             <AppText variant="body" color={colors.textMuted}>
               {t('common.tagline')}
             </AppText>

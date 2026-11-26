@@ -18,6 +18,7 @@ import {
   Segmented,
 } from '../../components/ui';
 import { ScreenHeader } from '../../components/Header';
+import { Logo } from '../../components/Logo';
 import type { RootStackParamList } from '../../navigation/types';
 
 type RoleChoice = 'student' | 'driver';
@@ -87,11 +88,14 @@ export function RegisterScreen() {
           contentContainerStyle={{ padding: spacing.lg, paddingBottom: 48, gap: spacing.lg }}
           keyboardShouldPersistTaps="handled"
         >
-          <View style={{ gap: 4 }}>
-            <AppText variant="title">{t('auth.register.title')}</AppText>
-            <AppText variant="caption" color={colors.textMuted}>
-              {t('auth.register.subtitle')}
-            </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Logo variant="icon" tone="auto" size={40} />
+            <View style={{ gap: 4, flex: 1 }}>
+              <AppText variant="title">{t('auth.register.title')}</AppText>
+              <AppText variant="caption" color={colors.textMuted}>
+                {t('auth.register.subtitle')}
+              </AppText>
+            </View>
           </View>
 
           <Segmented<RoleChoice>

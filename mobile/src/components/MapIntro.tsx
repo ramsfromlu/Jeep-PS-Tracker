@@ -4,6 +4,7 @@ import { useI18n } from '../i18n';
 import { useTheme } from '../theme/ThemeProvider';
 import { fontSizes, mobileTokens, radii, spacing } from '../theme/theme';
 import { AppText, Button, ModalSheet } from './ui';
+import { Logo } from './Logo';
 
 const STEPS = [
   { title: 'map.intro1Title', body: 'map.intro1Body', icon: 'map-outline' },
@@ -35,6 +36,9 @@ export function MapIntro({
       onClose={onSkip}
       title={t(current.title)}
     >
+      <View style={{ alignItems: 'center', gap: spacing.xs, paddingVertical: spacing.sm }}>
+        <Logo variant="icon" tone="auto" size={44} decorative />
+      </View>
       <View style={{ alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md }}>
         <View
           style={{

@@ -347,6 +347,7 @@ export function DutyScreen() {
       <ScreenHeader
         title={t('duty.title')}
         subtitle={t('duty.subtitle')}
+        logo
         right={
           <Pressable
             accessibilityRole="button"

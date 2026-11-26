@@ -17,11 +17,13 @@
     "lint": "npm run lint --workspace backend && npm run lint --workspace admin && npm run lint --workspace mobile",
     "test": "npm run test --workspace backend && npm run test --workspace admin && npm run test --workspace mobile",
     "format": "prettier --write .",
+    "brand:generate": "node scripts/generate-brand-assets.mjs",
     "db:migrate": "npm run db:migrate --workspace backend",
     "db:seed": "npm run db:seed --workspace backend"
   },
   "devDependencies": {
-    "prettier": "^3.4.2"
+    "prettier": "^3.4.2",
+    "sharp": "^0.34.5"
   },
   "overrides": {
     "rollup": "npm:@rollup/wasm-node@^4.68.7"

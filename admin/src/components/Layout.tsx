@@ -5,6 +5,7 @@ import { getSocket } from '../lib/socket';
 import { initials } from '../lib/format';
 import { useTheme } from '../theme/ThemeProvider';
 import { Icon } from './Icon';
+import { Logo } from './Logo';
 import { PageHeader } from './ui';
 
 interface NavItem {
@@ -143,13 +144,13 @@ export function Layout(): ReactNode {
         className={`sidebar${menuOpen ? ' sidebar--open' : ''}`}
         aria-label="Admin navigation"
       >
-        <div className="brand">
-          <span className="brand__mark">JP</span>
+        <NavLink to="/" className="brand" aria-label="Jeep PS Tracker dashboard">
+          <Logo variant="icon" tone="dark" size={36} decorative />
           <div>
             <strong>Jeep PS Tracker</strong>
             <small>Operations console</small>
           </div>
-        </div>
+        </NavLink>
 
         <nav className="nav" aria-label="Primary">
           {navGroups.map((group) => (

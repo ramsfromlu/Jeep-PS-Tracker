@@ -63,10 +63,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     };
   }, [colors, scheme]);
 
-  useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', colors.surface);
-  }, [colors.surface]);
-
   const setMode = useCallback((next: ThemeMode) => {
     setModeState(next);
     try {

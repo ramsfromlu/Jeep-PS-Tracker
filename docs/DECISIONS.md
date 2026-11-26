@@ -158,6 +158,15 @@ the seen flag locally. New bottom-sheet/gesture libraries were rejected: the exi
 `ModalSheet` and WebView bridge already cover the interactions, and no business or socket contract
 changes were allowed.
 
+## D026 - Brand asset pipeline uses sharp as a devDependency
+Branding assets are generated from the supplied SVGs by `scripts/generate-brand-assets.mjs`
+(`npm run brand:generate`). The script only copies the source, recolours the single black fill
+to white where a white variant is needed, rasterises at the target size with the source aspect
+ratio preserved, and adds the documented navy containers or transparent safe-zone padding. `sharp`
+is the only image-processing devDependency and is not part of the runtime bundle. The supplied
+`logo-icon-white.svg` is misnamed (it is the full lockup and still declares a black fill) and is
+ignored; white variants are derived instead. See docs/BRANDING.md.
+
 ## D025 - Driver hold-to-send SOS and 48dp controls
 Duty actions use the shared `mobileTokens.minTouchTarget` (48dp) with larger status buttons,
 text/icon/checkmark selection and explicit permission/queue/offline states. SOS requires a

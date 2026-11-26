@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/logo-full-white.svg" />
+    <img src="docs/assets/brand/logo-full.svg" alt="Jeep PS Tracker" width="180" />
+  </picture>
+</p>
+
 # Jeep PS Tracker
 
 Real-time jeepney tracking for student commuters in the Philippines. Drivers broadcast live GPS

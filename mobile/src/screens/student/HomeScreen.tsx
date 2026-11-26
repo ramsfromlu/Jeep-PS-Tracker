@@ -513,6 +513,7 @@ export function HomeScreen() {
             <ScreenHeader
               title={`${t(greetingKey())}${user?.displayName ? `, ${user.displayName.split(' ')[0]}` : ''}`}
               subtitle={selectedRoute ? selectedRoute.name : t('home.subtitle')}
+              logo
             />
             {!online ? (
               <View

@@ -4,6 +4,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { contrastText, mobileTokens, radii, spacing } from '../theme/theme';
 import { useI18n } from '../i18n';
 import { AppText, IconButton } from './ui';
+import { Logo } from './Logo';
 import type { ReactNode } from 'react';
 
 export function ScreenHeader({
@@ -13,6 +14,7 @@ export function ScreenHeader({
   right,
   style,
   borderless = false,
+  logo = false,
 }: {
   title: string;
   subtitle?: string;
@@ -20,6 +22,7 @@ export function ScreenHeader({
   right?: ReactNode;
   style?: StyleProp<ViewStyle>;
   borderless?: boolean;
+  logo?: boolean;
 }) {
   const { colors } = useTheme();
   const { t } = useI18n();
@@ -48,6 +51,7 @@ export function ScreenHeader({
           style={{ marginLeft: -6 }}
         />
       ) : null}
+      {logo ? <Logo variant="icon" tone="auto" size={24} decorative /> : null}
       <View style={{ flex: 1 }}>
         <AppText variant="heading" numberOfLines={1} weight="800">
           {title}

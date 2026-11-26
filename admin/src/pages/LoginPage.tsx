@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
 import { Button, ErrorNote, Field, Input } from '../components/ui';
+import { Logo } from '../components/Logo';
 
 export function LoginPage(): ReactNode {
   const { user, login } = useAuth();
@@ -34,7 +35,7 @@ export function LoginPage(): ReactNode {
     <div className="login">
       <div className="login__aside">
         <div className="brand brand--large">
-          <span className="brand__mark">JP</span>
+          <Logo variant="icon" tone="dark" size={48} decorative />
           <div>
             <strong>Jeep PS Tracker</strong>
             <small>Operations dashboard</small>
@@ -55,6 +56,7 @@ export function LoginPage(): ReactNode {
 
       <div className="login__panel">
         <form className="login__form" onSubmit={(event) => void submit(event)}>
+          <Logo variant="full" tone="light" size={120} alt="Jeep PS Tracker logo" />
           <h2>Admin sign in</h2>
           <p className="muted">Use your admin account. Student and driver accounts cannot sign in here.</p>
           {error ? <ErrorNote message={error} /> : null}

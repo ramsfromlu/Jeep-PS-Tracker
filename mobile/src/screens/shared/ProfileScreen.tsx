@@ -27,6 +27,8 @@ import {
   Spinner,
 } from '../../components/ui';
 import { ScreenHeader } from '../../components/Header';
+import { Logo } from '../../components/Logo';
+import Constants from 'expo-constants';
 
 export function ProfileScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -100,6 +102,15 @@ export function ProfileScreen() {
     <Screen>
       <ScreenHeader title={t('profile.title')} subtitle={t('profile.subtitle')} />
       <ScrollScreen>
+        <Card style={{ alignItems: 'center', gap: spacing.sm }}>
+          <Logo variant="full" tone="auto" size={96} />
+          <AppText variant="caption" color={colors.textMuted}>
+            {t('common.tagline')}
+          </AppText>
+          <AppText variant="tiny" color={colors.textFaint}>
+            {Constants.expoConfig?.version ?? '1.0.0'}
+          </AppText>
+        </Card>
         {error ? <ErrorBanner message={error} /> : null}
         {notice ? (
           <View

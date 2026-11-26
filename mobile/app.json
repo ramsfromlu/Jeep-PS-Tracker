@@ -4,9 +4,13 @@
     "slug": "jeep-ps-tracker",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "scheme": "jeepstracker",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "ph.jeeppstracker.app",
@@ -28,9 +32,27 @@
         "POST_NOTIFICATIONS",
         "VIBRATE",
         "WAKE_LOCK"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/notification-icon.png",
+        "backgroundColor": "#1E3A6E"
+      }
     },
     "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1E3A6E",
+          "image": "./assets/splash-icon.png",
+          "dark": {
+            "backgroundColor": "#0B1324",
+            "image": "./assets/splash-icon.png"
+          },
+          "imageWidth": 240,
+          "resizeMode": "contain"
+        }
+      ],
       [
         "expo-location",
         {
@@ -45,7 +67,8 @@
       [
         "expo-notifications",
         {
-          "color": "#14b8a6"
+          "icon": "./assets/notification-icon.png",
+          "color": "#1E3A6E"
         }
       ],
       "expo-secure-store",
