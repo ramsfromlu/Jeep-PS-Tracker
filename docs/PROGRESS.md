@@ -21,6 +21,7 @@ each phase so the repository can be resumed from a clean checkout.
 | 9 | Deployment guide, fresh-clone verification, final documentation | Complete |
 | 10 | Tier 1–3 feature expansion (waiting, arrivals, announcements, share, QR, ratings, crowd, planner, fares, data saver, reminders, driver summary, demand analytics, lost & found) | Complete |
 | 11 | Jeep PS Tracker branding: official logo, generated assets, admin/mobile/docs integration | Complete |
+| 12 | Exhaustive verification inventory (admin, backend, mobile, sockets, rules, disconnected pieces) | Complete (inventory only) |
 
 ## Branding (phase 11)
 
@@ -95,9 +96,9 @@ each phase so the repository can be resumed from a clean checkout.
 
 ## Next up
 
-1. Verify background GPS, push notifications and QR camera scanning on a real development build.
-2. Add opt-in MySQL integration tests against `jeep_ps_tracker_test`.
-3. Tune demand analytics and fare rules with real operational data.
+1. Execute every row in `docs/CHECK_MATRIX.md` (UI, API, DB, permissions, real-time).
+2. Fix and regress-test all Critical/High/Medium findings.
+3. Complete `docs/FULL_CHECK_REPORT.md` and the real-device checklist.
 
 ## Known limitations
 
