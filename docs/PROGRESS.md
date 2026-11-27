@@ -22,6 +22,7 @@ each phase so the repository can be resumed from a clean checkout.
 | 10 | Tier 1–3 feature expansion (waiting, arrivals, announcements, share, QR, ratings, crowd, planner, fares, data saver, reminders, driver summary, demand analytics, lost & found) | Complete |
 | 11 | Jeep PS Tracker branding: official logo, generated assets, admin/mobile/docs integration | Complete |
 | 12 | Exhaustive verification inventory (admin, backend, mobile, sockets, rules, disconnected pieces) | Complete (inventory only) |
+| 13 | Backend REST API, auth, and permissions verification | In progress (49 integration tests pass) |
 
 ## Branding (phase 11)
 
