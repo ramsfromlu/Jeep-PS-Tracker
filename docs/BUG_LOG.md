@@ -11,4 +11,11 @@ Format: ID, area, severity, steps, expected, actual, evidence, status.
 
 ## Findings
 
-No runtime bugs were confirmed during this automated/verification pass yet. Exhaustive manual matrix verification remains in progress.
+### BUG-001 (Low): Favorite delete returns 200 with updated list instead of 404 for non-existent ID
+- **Area:** Backend / Favorites
+- **Severity:** Low
+- **Steps:** DELETE /api/v1/favorites/:nonExistentId as authenticated student
+- **Expected:** 404 Not Found
+- **Actual:** 200 OK with updated favorites list (silent no-op)
+- **Evidence:** Integration test `IDOR: student cannot delete another user favorite`
+- **Status:** Documented (not fixed; low severity, no data loss)
