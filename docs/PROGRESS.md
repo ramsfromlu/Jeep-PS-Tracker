@@ -1,6 +1,6 @@
 # Project progress
 
-Last updated: 2026-11-22
+Last updated: 2026-11-27
 
 This file records what is finished, what is in motion, and what is blocked. It is updated at the end of
 each phase so the repository can be resumed from a clean checkout.
@@ -20,6 +20,15 @@ each phase so the repository can be resumed from a clean checkout.
 | 8 | Hardening, tests, retention jobs verification | Complete |
 | 9 | Deployment guide, fresh-clone verification, final documentation | Complete |
 | 10 | Tier 1–3 feature expansion (waiting, arrivals, announcements, share, QR, ratings, crowd, planner, fares, data saver, reminders, driver summary, demand analytics, lost & found) | Complete |
+| 11 | Jeep PS Tracker branding: official logo, generated assets, admin/mobile/docs integration | Complete |
+
+## Branding (phase 11)
+
+- Source audit: all three official SVGs exist, vector, 2048 viewBox, transparent background, single black fill; `logo-icon-white.svg` is misnamed and the white variants are derived by single-colour fill replacement.
+- Asset pipeline: `scripts/generate-brand-assets.mjs` with `sharp` devDependency; `npm run brand:generate` regenerates Admin, mobile and docs assets.
+- Admin: reusable `<Logo />`, clickable sidebar brand, login logo, favicon.ico/svg, apple-touch, PWA icons, maskable icon, manifest, theme color, title.
+- Mobile: Expo SDK 58 app icon, adaptive icon, splash, notification icon, web favicon, reusable `Logo` on auth/onboarding/headers/settings.
+- Docs: README logo, `docs/BRANDING.md`, decisions recorded.
 
 ## What works today
 

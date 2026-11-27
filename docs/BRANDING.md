@@ -101,13 +101,13 @@ notification icons change on a device.
 | Area | Status |
 | --- | --- |
 | Source audit | Complete; white source misnamed but not required |
-| Generation script | Complete and documented |
-| Admin vectors and icons | Generated; wired into metadata and UI |
-| Mobile app icons / splash / notification | Generated; wired through Expo config |
+| Generation script | Complete and documented (`npm run brand:generate`) |
+| Admin vectors and icons | Complete; wired into reusable `<Logo />`, sidebar, login, favicon, PWA manifest |
+| Mobile app icons / splash / notification | Complete; wired through Expo SDK 58 config |
 | In-app Admin logo | Complete, light + dark |
 | In-app mobile logo | Complete, light + dark |
 | README / docs branding | Complete |
-| Automated checks | See final verification section |
+| Automated checks | Pass: lint, typecheck, backend/admin/mobile tests and admin production build |
 | Real-device icon/splash check | Required on Android/iOS; see checklist below |
 
 ## Real-device checks
