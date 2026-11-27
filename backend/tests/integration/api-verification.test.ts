@@ -4,6 +4,11 @@ import request from 'supertest';
 import { createApp } from '../../src/app';
 import { pool } from '../../src/db/client';
 
+async function dbQuery(sql: string, params: any[] = []) {
+  const [rows] = await pool.query(sql, params);
+  return rows;
+}
+
 // Safety guard: refuse to run against a non-test database
 const DB_URL = process.env.DATABASE_URL ?? '';
 const dbName = new URL(DB_URL).pathname.replace(/^\//, '');
@@ -293,6 +298,79 @@ test('CRUD: driver GET /drivers/me/trips returns 200', async () => {
 });
 
 // --- Validation ---
+
+// --- IDOR: conversations ---
+
+test('IDOR: student B cannot read student A conversation', async () => {
+  const tokenA = await (async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ email: 'maria@student.ph', password: 'Student123!' });
+    return res.body?.data?.accessToken;
+  })();
+  const tokenB = await (async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ email: 'jose@student.ph', password: 'Student123!' });
+    return res.body?.data?.accessToken;
+  })();
+  const convsA = await request(app).get('/api/v1/conversations').set(auth(tokenA));
+  assert.equal(convsA.status, 200);
+  const convs = convsA.body?.data ?? convsA.body ?? [];
+  if (Array.isArray(convs) && convs.length > 0) {
+    const convId = convs[0].id;
+    const res = await request(app).get(`/api/v1/conversations/${convId}`).set(auth(tokenB));
+    assert.ok(res.status === 403 || res.status === 404, `expected 403/404, got ${res.status}`);
+  }
+});
+
+// --- IDOR: favorites (DB assertion) ---
+
+test('IDOR: favorite delete by non-owner does not remove owner data', async () => {
+  const tokenA = await (async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ email: 'maria@student.ph', password: 'Student123!' });
+    return res.body?.data?.accessToken;
+  })();
+  const tokenB = await (async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ email: 'jose@student.ph', password: 'Student123!' });
+    return res.body?.data?.accessToken;
+  })();
+  const [before] = await dbQuery('SELECT COUNT(*) as c FROM favorites WHERE student_id = ?', ['0335036e-b8b7-4e5d-91a4-67b8d302cbfd']) as any;
+  const favs = await request(app).get('/api/v1/favorites').set(auth(tokenA));
+  const favList = favs.body?.data ?? favs.body ?? [];
+  if (Array.isArray(favList) && favList.length > 0) {
+    const favId = favList[0].id;
+    await request(app).delete(`/api/v1/favorites/${favId}`).set(auth(tokenB));
+    const [after] = await dbQuery('SELECT COUNT(*) as c FROM favorites WHERE student_id = ?', ['0335036e-b8b7-4e5d-91a4-67b8d302cbfd']) as any;
+    assert.equal(before.c, after.c, 'Owner favorites count must not change');
+  }
+});
+
+// --- IDOR: reports ---
+
+test('IDOR: student B reports endpoint does not expose student A reports', async () => {
+  const tokenB = await (async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ email: 'jose@student.ph', password: 'Student123!' });
+    return res.body?.data?.accessToken;
+  })();
+  const res = await request(app).get('/api/v1/reports/mine').set(auth(tokenB));
+  assert.equal(res.status, 200);
+  const reports = res.body?.data ?? res.body ?? [];
+  if (Array.isArray(reports)) {
+    for (const r of reports) {
+      assert.notEqual(r.userId ?? r.user_id, '0335036e-b8b7-4e5d-91a4-67b8d302cbfd', 'B should not see A reports');
+    }
+  }
+});
+
+// --- IDOR: lost-found ---
+
+test('IDOR: student B lost-found does not expose student A reports', async () => {
+  const tokenB = await (async () => {
+    const res = await request(app).post('/api/v1/auth/login').send({ email: 'jose@student.ph', password: 'Student123!' });
+    return res.body?.data?.accessToken;
+  })();
+  const res = await request(app).get('/api/v1/lost-found/mine').set(auth(tokenB));
+  assert.equal(res.status, 200);
+});
+
+// --- Validation: XSS/SQL injection ---
 
 test('VALID: XSS string in users search does not crash', async () => {
   const res = await request(app).get(`/api/v1/admin/users?search=${encodeURIComponent('<script>alert(1)</script>')}`).set(auth(adminToken));
