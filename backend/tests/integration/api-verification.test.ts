@@ -95,17 +95,17 @@ const adminEndpoints = [
 
 for (const ep of adminEndpoints) {
   test(`PERM: ${ep.method.toUpperCase()} ${ep.path} - no token -> 401/403`, async () => {
-    const res = await request(app)[ep.method](`/api/v1${ep.path}`);
+    const res = await (request(app) as any)[ep.method](`/api/v1${ep.path}`);
     assert.ok(res.status === 401 || res.status === 403, `got ${res.status}`);
   });
 
   test(`PERM: ${ep.method.toUpperCase()} ${ep.path} - student token -> 401/403`, async () => {
-    const res = await request(app)[ep.method](`/api/v1${ep.path}`).set(auth(studentToken));
+    const res = await (request(app) as any)[ep.method](`/api/v1${ep.path}`).set(auth(studentToken));
     assert.ok(res.status === 401 || res.status === 403, `got ${res.status}`);
   });
 
   test(`PERM: ${ep.method.toUpperCase()} ${ep.path} - admin token -> 200`, async () => {
-    const res = await request(app)[ep.method](`/api/v1${ep.path}`).set(auth(adminToken));
+    const res = await (request(app) as any)[ep.method](`/api/v1${ep.path}`).set(auth(adminToken));
     assert.equal(res.status, 200);
   });
 }

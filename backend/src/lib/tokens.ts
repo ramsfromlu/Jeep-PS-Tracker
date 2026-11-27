@@ -44,10 +44,8 @@ export function verifyAccessToken(token: string): VerifiedAccessToken {
     if (error instanceof jwt.TokenExpiredError) {
       throw unauthorized('Access token expired', 'TOKEN_EXPIRED');
     }
-    if (error instanceof jwt.JsonWebTokenError) {
-      throw unauthorized('Invalid access token');
-    }
-    throw error;
+    // Any other verification failure (invalid signature, malformed payload, etc.) is unauthorized
+    throw unauthorized('Invalid access token');
   }
 }
 
